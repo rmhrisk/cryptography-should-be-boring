@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptography Should Be Boring</title>
+<meta name="description" content="AI is finding cryptographic weaknesses faster while removing a broken algorithm still takes decades. Closing that gap is operations work.">
+<style>
+  :root {
+    --ink: #26323F;
+    --muted: #66788A;
+    --hairline: #D3DCE3;
+    --indigo: #3F5DA8;
+    --teal: #1E7A6C;
+    --amber: #A8711C;
+    --violet: #6D4A9C;
+    --rust: #A84A38;
+    --green: #2E7D46;
+    --teal-tint: #E7F3F0;
+    --paper: #FFFFFF;
+    --sans: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+    --mono: 'SF Mono', Consolas, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.65 var(--serif);
+  }
+  .masthead {
+    position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.94);
+    border-bottom: 1px solid var(--hairline); backdrop-filter: blur(4px);
+  }
+  .masthead a {
+    display: block; max-width: 860px; margin: 0 auto; padding: 10px 20px;
+    font: 600 11px var(--sans); letter-spacing: 2.5px; text-transform: uppercase;
+    color: var(--muted); text-decoration: none;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 0 20px 80px; }
+  .byline { font: 600 11px var(--sans); letter-spacing: 2.5px; color: var(--muted);
+    text-transform: uppercase; margin: 48px 0 18px; }
+  h1 { font: 700 42px/1.12 var(--sans); letter-spacing: -0.5px; margin: 0 0 14px; }
+  .standfirst { font: italic 400 20px/1.5 var(--serif); color: var(--muted); margin: 0 0 34px; }
+  figure { margin: 34px -70px; }
+  @media (max-width: 900px) { figure { margin: 30px 0; } }
+  figure svg { width: 100%; height: auto; display: block; }
+  figcaption { font: italic 13px var(--serif); color: var(--muted); text-align: center; margin-top: 6px; }
+  .contents { border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline);
+    padding: 22px 0 26px; margin: 40px 0 12px; }
+  .contents .clabel { font: 600 11px var(--sans); letter-spacing: 2.5px; color: var(--muted);
+    text-transform: uppercase; margin-bottom: 14px; }
+  .contents ol { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 40px; }
+  @media (max-width: 640px) { .contents ol { columns: 1; } }
+  .contents li { margin: 0 0 8px; break-inside: avoid; font: 15px var(--sans); }
+  .contents li.part { font: 600 11px var(--sans); letter-spacing: 2px; text-transform: uppercase;
+    color: var(--amber); margin: 14px 0 8px; }
+  .contents li.part:first-child { margin-top: 0; }
+  .contents a { color: var(--ink); text-decoration: none; }
+  .contents a:hover { color: var(--indigo); }
+  .contents .n { display: inline-block; min-width: 26px; font: 700 13px var(--sans); color: var(--indigo); }
+  .partline { margin: 64px 0 6px; font: 600 12px var(--sans); letter-spacing: 3px;
+    text-transform: uppercase; color: var(--amber); }
+  h2.part { font: 700 32px/1.15 var(--sans); margin: 0 0 8px; }
+  h2.sec { font: 700 25px/1.2 var(--sans); margin: 52px 0 14px; }
+  h2.sec .n { color: var(--indigo); margin-right: 10px; font-size: 20px; vertical-align: 2px; }
+  p { margin: 0 0 18px; }
+  strong { font-weight: 700; }
+  em { font-style: italic; }
+  .chain { text-align: center; font: 700 15px var(--sans); color: var(--ink); margin: 24px 0; }
+  blockquote { margin: 30px 0; padding: 4px 0 4px 24px; border-left: 3px solid var(--teal);
+    font: italic 500 19px/1.5 var(--serif); color: var(--ink); }
+  .lesson { background: var(--teal-tint); border-left: 3px solid var(--teal);
+    padding: 14px 18px; margin: 26px 0; }
+  .lesson .klabel { font: 600 10.5px var(--sans); letter-spacing: 2px; text-transform: uppercase;
+    color: var(--teal); margin-bottom: 6px; }
+  .lesson p { margin: 0; font: 15.5px/1.55 var(--sans); }
+  table { border-collapse: collapse; width: 100%; margin: 24px 0; font: 14.5px var(--sans); }
+  th, td { border: 1px solid var(--hairline); padding: 9px 12px; text-align: left; vertical-align: top; }
+  th { background: #EFF3F6; font-weight: 700; }
+  .limits, .sources { border-top: 1px solid var(--hairline); margin-top: 56px; padding-top: 28px; }
+  .limits h3, .sources h3, .quiz h3 { font: 700 20px var(--sans); margin: 0 0 14px; }
+  .sources ol { padding-left: 20px; font: 14.5px/1.6 var(--sans); }
+  .sources li { margin-bottom: 10px; }
+  a { color: var(--indigo); }
+  .quiz { border-top: 1px solid var(--hairline); margin-top: 56px; padding-top: 28px; }
+  .quiz .qintro { font: 15px var(--sans); color: var(--muted); margin-bottom: 18px; }
+  #qbox { border: 1px solid var(--hairline); border-radius: 12px; padding: 22px 24px; }
+  .q-progress { font: 600 10.5px var(--sans); letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 12px; }
+  .q-question { font: 600 17px/1.4 var(--sans); margin-bottom: 16px; }
+  .q-opt { display: block; width: 100%; text-align: left; font: 15px var(--sans); color: var(--ink);
+    padding: 10px 14px; margin-bottom: 8px; border: 1px solid var(--hairline); border-radius: 8px;
+    background: #fff; cursor: pointer; }
+  .q-opt:hover:not(:disabled) { border-color: var(--indigo); }
+  .q-opt:disabled { cursor: default; }
+  .q-opt.correct { border-color: var(--green); background: #EAF4EE; }
+  .q-opt.wrong { border-color: var(--rust); background: #F8ECE9; }
+  .q-explain { font: italic 14.5px/1.55 var(--serif); color: var(--muted); margin: 12px 0 16px; }
+  .qbtn { font: 600 14px var(--sans); color: #fff; background: var(--teal); border: 0;
+    border-radius: 8px; padding: 10px 22px; cursor: pointer; }
+  .q-score { font: 700 22px var(--sans); margin-bottom: 6px; }
+  .q-verdict { font: italic 16px var(--serif); color: var(--muted); margin-bottom: 18px; }
+  footer { border-top: 1px solid var(--hairline); margin-top: 56px; padding: 26px 0 10px;
+    font: 14px var(--sans); color: var(--muted); }
+  footer a { color: var(--indigo); text-decoration: none; }
+
+  figure svg text { font-family: 'Segoe UI','Helvetica Neue',Arial,sans-serif; }
+  figure svg .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 2.5px; fill: #66788A; }
+  figure svg .subtitle { font-size: 13px; font-style: italic; fill: #66788A; }
+  figure svg .label { font-size: 14px; font-weight: 600; }
+  figure svg .sub { font-size: 11.5px; fill: #66788A; }
+  figure svg .chip { font-size: 12.5px; font-weight: 600; }
+  figure svg .num { font-size: 14px; font-weight: 700; }
+  figure svg .big { font-size: 22px; font-weight: 700; }
+  figure.wide { width: min(1200px, 96vw); margin-left: calc(50% - min(600px, 48vw)); margin-right: 0; }
+  figure.wide .scroll { overflow-x: auto; border: 1px solid var(--hairline); border-radius: 8px; }
+  figure.wide svg { min-width: 1040px; }
+  td.ok { color: var(--green); font-weight: 600; background: #EAF4EE; }
+  td.bad { color: var(--rust); font-weight: 600; background: #F8ECE9; }
+</style>
+</head>
+<body id="top">
+<div class="masthead"><a href="#top">Cryptography Should Be Boring</a></div>
+<main>
+  <div class="byline">Unmitigated Risk &middot; November 2026</div>
+  <h1>Cryptography Should Be Boring</h1>
+  <p class="standfirst">AI is giving us new ways to challenge the assumptions behind cryptography. We should welcome that progress and get much better at managing the systems that depend on it.</p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 345" role="img" aria-label="SHA-1 took 21 years to remove from the WebPKI after its first break. SIKE went from fourth-round candidate to broken in 25 days."><defs><marker id="ah-gap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="345" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">DISCOVERY AND REMOVAL ON ONE AXIS</text><text class="subtitle" x="33" y="62" text-anchor="start">SIKE lost its standing in 25 days. SHA-1 signatures stayed in the WebPKI for 21 years after the first break.</text><line x1="150" y1="312" x2="910" y2="312" stroke="#D3DCE3" stroke-width="1"/><line x1="150.0" y1="96" x2="150.0" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="150.0" y="330" text-anchor="middle">1995</text><line x1="258.6" y1="96" x2="258.6" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="258.6" y="330" text-anchor="middle">2000</text><line x1="367.1" y1="96" x2="367.1" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="367.1" y="330" text-anchor="middle">2005</text><line x1="475.7" y1="96" x2="475.7" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="475.7" y="330" text-anchor="middle">2010</text><line x1="584.3" y1="96" x2="584.3" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="584.3" y="330" text-anchor="middle">2015</text><line x1="692.9" y1="96" x2="692.9" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="692.9" y="330" text-anchor="middle">2020</text><line x1="801.4" y1="96" x2="801.4" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="801.4" y="330" text-anchor="middle">2025</text><line x1="910.0" y1="96" x2="910.0" y2="312" stroke="#D3DCE3" stroke-width="0.7"/><text class="sub" x="910.0" y="330" text-anchor="middle">2030</text><text class="label" x="33" y="137" text-anchor="start" fill="#26323F">SHA-1</text><text class="sub" x="33" y="154" text-anchor="start">removal</text><rect x="156.5" y="123" width="212.8" height="18" rx="4" fill="#EDF1FA" stroke="#3F5DA8" stroke-width="1"/><rect x="369.3" y="123" width="468.99999999999994" height="18" rx="4" fill="#FAF2E3" stroke="#A8711C" stroke-width="1"/><rect x="838.3" y="123" width="93.20000000000005" height="18" rx="4" fill="#FFFFFF" stroke="#A8711C" stroke-width="1" stroke-dasharray="4 3"/><line x1="156.5" y1="123" x2="156.5" y2="112" stroke="#66788A" stroke-width="1"/><text class="sub" x="154.5" y="107" text-anchor="start" fill="#26323F">1995 published</text><line x1="369.3" y1="123" x2="369.3" y2="112" stroke="#66788A" stroke-width="1"/><text class="sub" x="367.3" y="107" text-anchor="start" fill="#26323F">2005 broken on paper</text><line x1="629.9" y1="123" x2="629.9" y2="112" stroke="#66788A" stroke-width="1"/><text class="sub" x="627.9" y="107" text-anchor="start" fill="#26323F">2017 real collision</text><line x1="931.5" y1="123" x2="931.5" y2="112" stroke="#66788A" stroke-width="1"/><text class="sub" x="933.5" y="107" text-anchor="end" fill="#26323F">2030 NIST transition target</text><line x1="315.0" y1="141" x2="315.0" y2="152" stroke="#66788A" stroke-width="1"/><text class="sub" x="317.0" y="165" text-anchor="end" fill="#26323F">2002 SHA-2 published</text><line x1="838.3" y1="141" x2="838.3" y2="152" stroke="#66788A" stroke-width="1"/><text class="sub" x="840.3" y="165" text-anchor="end" fill="#26323F">2026 last WebPKI signatures</text><line x1="369.3" y1="184" x2="838.3" y2="184" stroke="#A8711C" stroke-width="1.5"/><line x1="369.3" y1="179" x2="369.3" y2="189" stroke="#A8711C" stroke-width="1.5"/><line x1="838.3" y1="179" x2="838.3" y2="189" stroke="#A8711C" stroke-width="1.5"/><rect x="527.8" y="175" width="152" height="18" fill="#FFFFFF"/><text class="label" x="603.8" y="189" text-anchor="middle" fill="#A8711C">21 years to remove</text><text class="label" x="33" y="263" text-anchor="start" fill="#26323F">SIKE</text><text class="sub" x="33" y="280" text-anchor="start">discovery</text><line x1="204.3" y1="258" x2="497.4" y2="258" stroke="#66788A" stroke-width="1.2" stroke-dasharray="3 4"/><circle cx="204.3" cy="258" r="5" fill="#6D4A9C"/><text class="sub" x="199.3" y="242" text-anchor="start" fill="#26323F">1997 Kani&#8217;s theorem published</text><text class="sub" x="199.3" y="282" text-anchor="start">the mathematics the attack needed</text><rect x="497.4" y="249" width="249.70000000000005" height="18" rx="4" fill="#EDF1FA" stroke="#3F5DA8" stroke-width="1"/><text class="sub" x="499.4" y="242" text-anchor="start" fill="#26323F">2011 SIDH proposed</text><text class="sub" x="622.25" y="282" text-anchor="middle">11 years of study</text><rect x="747.1" y="244" width="4" height="28" fill="#A84A38"/><text class="label" x="759.1" y="254" text-anchor="start" fill="#A84A38">25 days</text><text class="sub" x="759.1" y="270" text-anchor="start" fill="#26323F">round 4 on July 5, 2022</text><text class="sub" x="759.1" y="284" text-anchor="start" fill="#26323F">key recovery on July 30</text></svg><figcaption>Confidence in a construction can collapse in weeks. Removing a dependency on one takes decades.</figcaption></figure>
+
+  <nav class="contents">
+    <div class="clabel">Contents</div>
+    <ol>
+      <li class="part">Part I &middot; Discovery Is Speeding Up</li>
+      <li><span class="n">1</span><a href="#s1">The Question</a></li>
+      <li><span class="n">2</span><a href="#s2">What the Lattice Result Changes</a></li>
+      <li><span class="n">3</span><a href="#s3">Every Layer Is an Assumption</a></li>
+      <li><span class="n">4</span><a href="#s4">More Algorithms, More Change</a></li>
+      <li class="part">Part II &middot; Removal Is Slow</li>
+      <li><span class="n">5</span><a href="#s5">The Lesson of SHA-1</a></li>
+      <li><span class="n">6</span><a href="#s6">It Takes Two</a></li>
+      <li><span class="n">7</span><a href="#s7">Protocols Have to Change Too</a></li>
+      <li><span class="n">8</span><a href="#s8">Nobody Owns It</a></li>
+      <li><span class="n">9</span><a href="#s9">Distribution Is Not Management</a></li>
+      <li class="part">Part III &middot; Making It Routine</li>
+      <li><span class="n">10</span><a href="#s10">The Missing Control Plane</a></li>
+      <li><span class="n">11</span><a href="#s11">Exercise the Lifecycle</a></li>
+      <li><span class="n">12</span><a href="#s12">Go to the Gym</a></li>
+      <li class="part">&nbsp;</li>
+      <li><span class="n">&#10003;</span><a href="#quiz">Check your understanding</a></li>
+    </ol>
+  </nav>
+
+  <div class="partline" id="p1">Part I</div>
+  <h2 class="part">Discovery Is Speeding Up</h2>
+
+  <h2 class="sec" id="s1"><span class="n">1</span>The Question</h2>
+  <p>A few years ago, we were amused by how much difficulty AI had with basic arithmetic. Today, we&rsquo;re seeing it contribute to mathematical research, including the mathematics underlying modern cryptography. What an exciting time to be alive.</p>
+  <p>Anthropic&rsquo;s new research into lattice-based cryptography, assessed by the independent Cryptography Incident Review Group (CIRG), is a wonderful example of what this makes possible.<a href="#r16"><sup>[16]</sup></a><a href="#r1"><sup>[1]</sup></a> It includes a new quantum algorithm against structured lattice problems related to the ones under ML-KEM and ML-DSA. AI can help more researchers explore ideas, make connections across areas of mathematics and test assumptions that have received years of scrutiny. Discovery is getting faster.</p>
+  <p>Two events from the recent history of cryptography show why this matters to those of us who operate systems.</p>
+  <p>On July 5, 2022, SIKE advanced to the fourth round of NIST&rsquo;s post-quantum standardization process. Twenty-five days later, Wouter Castryck and Thomas Decru published a key recovery attack that broke the lowest SIKE parameter set in about an hour on a single classical core and ended its candidacy.<a href="#r3"><sup>[3]</sup></a> The scheme underneath SIKE had been studied since 2011. A central piece of the mathematics in the attack was a theorem Ernst Kani published in 1997.</p>
+  <p>SHA-1 ran the other way. SHA-2 was published in 2002. Researchers broke SHA-1&rsquo;s collision resistance on paper in 2005, and NIST told agencies to move the following year. The first real collision arrived in 2017.<a href="#r5"><sup>[5]</sup></a> The last SHA-1 signatures permitted in the WebPKI were retired in September 2026,<a href="#r17"><sup>[17]</sup></a> and NIST plans to complete its transition away from SHA-1 for applying cryptographic protection by the end of 2030.<a href="#r4"><sup>[4]</sup></a></p>
+  <p>Those two timelines illustrate a problem. Our confidence in a cryptographic construction can collapse almost overnight, while removing a dependency can take decades, even with a replacement available and years of warning.</p>
+  <p>Most of the conversation since has been about whether AI will break cryptography and whether post-quantum migrations should pause. Two recent a16z discussions, <a href="https://www.youtube.com/watch?v=k_CoOoDsZ5Y">Can AI Break Cryptography? What the Experts Actually Think</a> and <a href="https://www.youtube.com/watch?v=KPIY2W4mphI">If AI Can Do the Math, What Do the Mathematicians Do?</a>, explore what this might mean for cryptography and mathematics more broadly. Both are worth your time.</p>
+  <p>I&rsquo;m not a cryptographer, nor do I play one on TV, but I&rsquo;ve spent the last thirty years building and operating systems that depend on cryptography. I find myself asking a somewhat different question.</p>
+  <blockquote>Why have we built systems in which learning something new about mathematics creates an operational crisis?</blockquote>
+  <p>We have been replacing algorithms for decades, and we have always known their assumptions can fail. Most organizations still manage cryptography the way they did in the 1990s. AI raises the price of leaving that problem unsolved.</p>
+  <p>The science of cryptography should be exciting. The operation of cryptography should be boring, and the only way to make it boring is to make it routine.</p>
+
+  <h2 class="sec" id="s2"><span class="n">2</span>What the Lattice Result Changes</h2>
+  <p>Anthropic&rsquo;s findings are a research breakthrough. Nothing in them calls for an emergency response. My reading of the mathematics follows CIRG&rsquo;s assessment.<a href="#r1"><sup>[1]</sup></a></p>
+  <p>The headline result is a quantum algorithm that attacks certain module-lattice problems, including variants of Ring-LWE and Module-LWE.<a href="#r1"><sup>[1]</sup></a> There is a difference between how hard a problem is today and how quickly it gets harder as we scale it up. That&rsquo;s what mathematicians mean by asymptotic complexity. The new algorithm changes how we understand that growth as the degree of the underlying ring increases. ML-KEM and ML-DSA hold that degree fixed at 256 and reach higher security levels by raising the module rank, a direction the speedup does not follow. For the parameter sets deployed today, CIRG puts the cost of the new attack far above attacks that were already out of practical reach.</p>
+  <p>The same research strengthened the theoretical foundations of cryptography built on unstructured lattices. One body of work told us something uncomfortable about one family of assumptions and gave us better reasons to trust another. Both are good outcomes. I would much rather know that something I depend on is weak than keep operating on a mistaken belief.</p>
+  <p>While these standards are relatively new, the mathematics on which they depend has a long history. NTRU was presented in 1996 and published in 1998. Oded Regev introduced Learning With Errors in 2005, and its module-based variant underlies ML-KEM and is one of the assumptions behind ML-DSA, both standardized in 2024.<a href="#r18"><sup>[18]</sup></a> The depth of scrutiny varies across problems, constructions and parameter sets, but researchers have been investigating these ideas for decades. That an AI-assisted effort found a new line of attack is what makes this result so interesting.</p>
+  <p>Three different events get called a break, and each calls for a different response.</p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-label="A ladder of three rungs: a new result about a mathematical problem, a reduced security margin, and a practical attack, with examples on each rung."><defs><marker id="ah-ladder" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="300" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">THREE EVENTS THAT ALL GET CALLED A BREAK</text><text class="subtitle" x="33" y="62" text-anchor="start">Each rung calls for a different response.</text><rect x="33" y="178" width="270" height="64" rx="9" fill="#EDF1FA" stroke="#3F5DA8" stroke-width="1.5"/><circle cx="61" cy="210" r="13" fill="#3F5DA8"/><text class="num" x="61" y="215" text-anchor="middle" fill="#FFFFFF">1</text><text class="label" x="85" y="206" text-anchor="start" fill="#3F5DA8">New result about the problem</text><text class="sub" x="85" y="224" text-anchor="start">we learn how its difficulty scales</text><text class="sub" x="47" y="264" text-anchor="start" fill="#26323F">Lattice research related to ML-KEM</text><text class="sub" x="47" y="280" text-anchor="start" fill="#26323F">and ML-DSA, 2026</text><rect x="345" y="136" width="270" height="64" rx="9" fill="#FAF2E3" stroke="#A8711C" stroke-width="1.5"/><circle cx="373" cy="168" r="13" fill="#A8711C"/><text class="num" x="373" y="173" text-anchor="middle" fill="#FFFFFF">2</text><text class="label" x="397" y="164" text-anchor="start" fill="#A8711C">Less margin than believed</text><text class="sub" x="397" y="182" text-anchor="start">a construction loses security</text><text class="sub" x="359" y="222" text-anchor="start" fill="#26323F">SHA-1 collision resistance, 2005</text><rect x="657" y="94" width="270" height="64" rx="9" fill="#F8ECE9" stroke="#A84A38" stroke-width="1.5"/><circle cx="685" cy="126" r="13" fill="#A84A38"/><text class="num" x="685" y="131" text-anchor="middle" fill="#FFFFFF">3</text><text class="label" x="709" y="122" text-anchor="start" fill="#A84A38">Practical attack</text><text class="sub" x="709" y="140" text-anchor="start">it is computationally feasible</text><text class="sub" x="671" y="180" text-anchor="start" fill="#26323F">SHA-1 collision, 2017</text><text class="sub" x="671" y="196" text-anchor="start" fill="#26323F">SIKE key recovery, 2022</text><line x1="170" y1="172" x2="340" y2="150" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-ladder)"/><line x1="482" y1="130" x2="652" y2="108" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-ladder)"/><path d="M 120 172 C 220 96, 520 76, 700 90" fill="none" stroke="#A84A38" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah-ladder)"/><text class="sub" x="380" y="80" text-anchor="middle" fill="#A84A38">SIKE went from 1 to 3 in one paper</text></svg><figcaption>A new result, a reduced margin and a practical attack are separate events.</figcaption></figure>
+
+  <p>For the standards we deploy, the lattice result sits on the first rung. SHA-1 reached the second rung in 2005 and the third in 2017. SIKE went from the first to the third in a single paper. CIRG expects the lattice attack to improve, and whether those improvements change the security of deployed standards is an open research question.</p>
+  <p>These findings do not establish a new practical attack against the cryptography protecting your banking transactions, Signal messages or critical infrastructure. CIRG recommends continuing the post-quantum transition and using the highest security level of ML-KEM and ML-DSA that an application supports.<a href="#r1"><sup>[1]</sup></a> RSA, elliptic curves, AES and hash functions rest on different problems, and a lattice result leaves them where they were. Cryptography is many mathematical problems.</p>
+  <p>These different kinds of cryptography do depend on one another, though. I&rsquo;d be comfortable betting my retirement against a practical break of full-round AES, but we frequently use public-key cryptography to establish the symmetric keys used to protect our communications. An attacker who breaks that key establishment may recover the keys without attacking AES itself. A broken signature algorithm can threaten software updates and service authentication, and failures in authentication can also have consequences for confidentiality.</p>
+  <p>Timing matters as well. Some of what we encrypt today has to stay confidential for decades, and an adversary could record it now in the hope of decrypting it later. Confidence in key establishment therefore matters before any attack exists. Learning about lattices now, before a capable quantum computer, is the favorable order of events. It is better to adjust a post-quantum roadmap today than to find the problem with the adversary already holding the machine.</p>
+
+  <h2 class="sec" id="s3"><span class="n">3</span>Every Layer Is an Assumption</h2>
+  <p>Science is sometimes spoken about as though it were a collection of facts, but an important part of the scientific method is challenging our understanding of the world and revising it as we learn more. Mathematics gives us a way to establish truths through proof, but it also has plenty of questions for which we have conjectures rather than proofs.</p>
+  <p>Much of public-key cryptography lives in that world. A security proof may establish that breaking a construction would allow us to solve an underlying mathematical problem, without proving that the problem itself is as difficult as we believe. That assessment reflects what we know about mathematics, algorithms and computing at a particular point in time.</p>
+  <p>Over the last thirty years we&rsquo;ve gotten considerably better at designing cryptography. We understand more about the classes of attacks we need to consider, and have better mathematical tools and formal methods to evaluate constructions and implementations. That gives us good reasons for greater confidence in many modern algorithms, but the value of a proof still depends on what was modeled and the assumptions on which it rests.</p>
+  <p>The mathematics is only the first assumption. Using cryptography also assumes the algorithm was designed correctly, the implementation does what the design says, the keys were generated properly, the keys stay protected, and the environment matches the threat model. Each of those assumptions can fail, as the following examples illustrate.</p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-label="Six stacked assumptions behind any use of cryptography, each matched to a real failure: SIKE, MD5 and SHA-1, Heartbleed and EUCLEAK, ROCA, PKfail, and certificate validation in non-browser software."><defs><marker id="ah-stack" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="440" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">SIX ASSUMPTIONS, SIX WAYS TO FAIL</text><text class="subtitle" x="33" y="62" text-anchor="start">Examples of failures at each layer, from mathematics to deployment.</text><rect x="33" y="88" width="380" height="46" rx="9" fill="#EDF1FA" stroke="#3F5DA8" stroke-width="1.5"/><text class="label" x="53" y="116" text-anchor="start" fill="#3F5DA8">The mathematics is hard</text><line x1="417" y1="111" x2="462" y2="111" stroke="#66788A" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="468" cy="111" r="4" fill="#3F5DA8"/><text class="label" x="484" y="107" text-anchor="start" fill="#26323F">SIKE, 2022</text><text class="sub" x="484" y="124" text-anchor="start">a 25-year-old theorem applied to isogenies</text><rect x="33" y="144" width="380" height="46" rx="9" fill="#F1EDF8" stroke="#6D4A9C" stroke-width="1.5"/><text class="label" x="53" y="172" text-anchor="start" fill="#6D4A9C">The algorithm is designed correctly</text><line x1="417" y1="167" x2="462" y2="167" stroke="#66788A" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="468" cy="167" r="4" fill="#6D4A9C"/><text class="label" x="484" y="163" text-anchor="start" fill="#26323F">MD5 and SHA-1</text><text class="sub" x="484" y="180" text-anchor="start">collision resistance fell to cryptanalysis</text><rect x="33" y="200" width="380" height="46" rx="9" fill="#E7F3F0" stroke="#1E7A6C" stroke-width="1.5"/><text class="label" x="53" y="228" text-anchor="start" fill="#1E7A6C">The implementation matches the design</text><line x1="417" y1="223" x2="462" y2="223" stroke="#66788A" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="468" cy="223" r="4" fill="#1E7A6C"/><text class="label" x="484" y="219" text-anchor="start" fill="#26323F">Heartbleed, 2014 and EUCLEAK, 2024</text><text class="sub" x="484" y="236" text-anchor="start">a missing bounds check, a side channel in ECDSA</text><rect x="33" y="256" width="380" height="46" rx="9" fill="#FAF2E3" stroke="#A8711C" stroke-width="1.5"/><text class="label" x="53" y="284" text-anchor="start" fill="#A8711C">The keys were generated properly</text><line x1="417" y1="279" x2="462" y2="279" stroke="#66788A" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="468" cy="279" r="4" fill="#A8711C"/><text class="label" x="484" y="275" text-anchor="start" fill="#26323F">ROCA, 2017</text><text class="sub" x="484" y="292" text-anchor="start">RSA keys far weaker than their size</text><rect x="33" y="312" width="380" height="46" rx="9" fill="#F8ECE9" stroke="#A84A38" stroke-width="1.5"/><text class="label" x="53" y="340" text-anchor="start" fill="#A84A38">The keys stay protected</text><line x1="417" y1="335" x2="462" y2="335" stroke="#66788A" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="468" cy="335" r="4" fill="#A84A38"/><text class="label" x="484" y="331" text-anchor="start" fill="#26323F">PKfail, 2024</text><text class="sub" x="484" y="348" text-anchor="start">a leaked test key shipped as a Secure Boot platform key</text><rect x="33" y="368" width="380" height="46" rx="9" fill="#EAF4EE" stroke="#2E7D46" stroke-width="1.5"/><text class="label" x="53" y="396" text-anchor="start" fill="#2E7D46">The environment matches the threat model</text><line x1="417" y1="391" x2="462" y2="391" stroke="#66788A" stroke-width="1.2" stroke-dasharray="3 3"/><circle cx="468" cy="391" r="4" fill="#2E7D46"/><text class="label" x="484" y="387" text-anchor="start" fill="#26323F">Certificate validation, 2012</text><text class="sub" x="484" y="404" text-anchor="start">TLS inside applications that skipped validation</text></svg><figcaption>Many practical compromises originate in implementation, key handling or deployment.</figcaption></figure>
+
+  <p>I think about SIKE quite a bit in this context. An important piece of the mathematics behind the attack had been in the literature for 25 years before researchers recognized how to apply it. How many other results are sitting in adjacent fields, waiting for the same recognition? That search has always been limited by the number of people with the expertise and the hours they could spend. AI changes those economics. It can search decades of literature, connect disciplines, form conjectures, develop proofs and run experiments on lines of inquiry nobody had time for. In July, Anthropic described improved attacks on HAWK, a candidate post-quantum signature scheme, and on a reduced-round variant of AES, found this way.<a href="#r2"><sup>[2]</sup></a> Neither touched cryptography in production. Both show AI relaxing the constraint that has always limited this research, the availability of human attention.</p>
+  <p>The lower layers fail more often. Heartbleed in 2014 was a missing bounds check in OpenSSL. RSA and AES were untouched, and attackers could still potentially read private keys out of server memory. For many organizations, working out what had been exposed and replacing keys and credentials was a far larger job than applying the patch.</p>
+  <p>Lower still, the failures are in hardware and firmware. ROCA in 2017 was a flaw in RSA key generation in a library used in Infineon TPMs and secure elements, and it produced keys far weaker than their size implied.<a href="#r11"><sup>[11]</sup></a> EUCLEAK in 2024 was a side channel in the ECDSA code of Infineon&rsquo;s library, affecting certain YubiKeys and YubiHSMs.<a href="#r12"><sup>[12]</sup></a> PKfail in 2024 was hundreds of products shipping Secure Boot with a test platform key whose private half had been exposed.<a href="#r10"><sup>[10]</sup></a> The algorithms in all three were sound. The failures sat several layers beneath the applications that trusted them, in places that are hard to find and harder to update.</p>
+  <p>AI helps here also. In 2012, Georgiev and his coauthors showed in <a href="https://dl.acm.org/doi/10.1145/2382196.2382204">The Most Dangerous Code in the World</a> that certificate validation was broken across widely used non-browser software, and variations of those bugs still turn up.<a href="#r8"><sup>[8]</sup></a> That survey was done by hand. In <a href="https://www.anthropic.com/research/discovering-cryptographic-weaknesses">Discovering Cryptographic Weaknesses with Claude</a>, Anthropic reported vulnerabilities Claude found in OpenSSL and wolfSSL that came from incorrect implementation of sound algorithms.<a href="#r2"><sup>[2]</sup></a> If we can find more of these problems before they are exploited, that is another reason to be excited about this work.</p>
+  <p>Every one of these failures hands the operator the same questions. Which devices use the component? Which credentials did it generate? Which systems trust those credentials? Can the keys be replaced, or do the devices have to be? For most organizations, answering takes a considerable amount of work.</p>
+  <p>This is why cryptographic agility as a property of a library or an API falls short. Selecting a different algorithm in code is useful. Changing the cryptography a deployed system depends on is the capability that counts, and it has to work for all six layers.</p>
+
+  <h2 class="sec" id="s4"><span class="n">4</span>More Algorithms, More Change</h2>
+  <p>For much of the last two decades, RSA and elliptic-curve cryptography served most of our public-key needs. The post-quantum transition ends that. The replacements trade key size, signature size, signing cost, verification cost and memory against each other in different ways, and no single one fits everywhere.<a href="#r13"><sup>[13]</sup></a></p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-label="Bar chart of public key and signature sizes: Ed25519 96 bytes total, Falcon-512 1,563, ML-DSA-44 3,732, SLH-DSA-128s 7,888, SLH-DSA-128f 17,120."><defs><marker id="ah-sizes" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="300" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">PUBLIC KEY PLUS SIGNATURE, IN BYTES</text><text class="subtitle" x="33" y="62" text-anchor="start">Lowest parameter set of each scheme, drawn to one scale.</text><rect x="700" y="28" width="12" height="12" fill="#3F5DA8"/><text class="sub" x="718" y="39" text-anchor="start" fill="#26323F">public key</text><rect x="800" y="28" width="12" height="12" fill="#A8711C"/><text class="sub" x="818" y="39" text-anchor="start" fill="#26323F">signature</text><text class="label" x="176" y="112" text-anchor="end" fill="#26323F">Ed25519</text><rect x="190" y="96" width="1.5" height="24" fill="#3F5DA8"/><rect x="192.5" y="96" width="2.2" height="24" fill="#A8711C"/><text class="sub" x="203.7" y="112" text-anchor="start" fill="#26323F">32 + 64</text><text class="label" x="176" y="150" text-anchor="end" fill="#26323F">Falcon-512</text><rect x="190" y="134" width="31.4" height="24" fill="#3F5DA8"/><rect x="222.4" y="134" width="23.3" height="24" fill="#A8711C"/><text class="sub" x="254.8" y="150" text-anchor="start" fill="#26323F">897 + 666</text><text class="label" x="176" y="188" text-anchor="end" fill="#26323F">ML-DSA-44</text><rect x="190" y="172" width="46.0" height="24" fill="#3F5DA8"/><rect x="237.0" y="172" width="84.8" height="24" fill="#A8711C"/><text class="sub" x="330.8" y="188" text-anchor="start" fill="#26323F">1,312 + 2,420</text><text class="label" x="176" y="226" text-anchor="end" fill="#26323F">SLH-DSA-128s</text><rect x="190" y="210" width="1.5" height="24" fill="#3F5DA8"/><rect x="192.5" y="210" width="275.3" height="24" fill="#A8711C"/><text class="sub" x="476.8" y="226" text-anchor="start" fill="#26323F">32 + 7,856</text><text class="label" x="176" y="264" text-anchor="end" fill="#26323F">SLH-DSA-128f</text><rect x="190" y="248" width="1.5" height="24" fill="#3F5DA8"/><rect x="192.5" y="248" width="598.9" height="24" fill="#A8711C"/><text class="sub" x="800.4" y="264" text-anchor="start" fill="#26323F">32 + 17,088</text><line x1="190" y1="86" x2="190" y2="280" stroke="#66788A" stroke-width="1"/></svg><figcaption>The largest of these signatures is 267 times the size of an Ed25519 signature.</figcaption></figure>
+
+  <p>Some schemes sign quickly and verify slowly. Some need more memory than a small device has. Some suit software signing, where signing is rare and verification happens millions of times. We are in a Cambrian explosion of cryptographic algorithms. They rest on different mathematical assumptions held with different degrees of confidence, and we have far less operational experience with them than with what they replace.</p>
+  <p>CIRG recommends standardizing more public-key systems on diverse foundations, even at some cost in efficiency.<a href="#r1"><sup>[1]</sup></a> I agree. The operational consequence is that an organization that relied on RSA or elliptic curves for most applications will find itself running a dozen algorithms, each chosen for an application, each with its own dependencies, and each a decision to revisit as we learn more. That diversity alone means more frequent cryptographic change. AI adds to it.</p>
+  <p>Hybrid key establishment is how we manage the uncertainty today. A correctly designed combination of X25519 and ML-KEM can preserve the confidentiality of recorded traffic as long as at least one component remains secure against the relevant adversary. The table assumes the key establishment and combiner are correctly implemented, authentication is not compromised, and any additional post-quantum component remains secure.</p>
+
+  <table>
+    <tr><th>What breaks</th><th>X25519 alone</th><th>ML-KEM alone</th><th>X25519 + ML-KEM</th><th>Hybrid plus a second post-quantum assumption</th></tr>
+    <tr><td>A classical attack on ML-KEM</td><td class="ok">Holds</td><td class="bad">Broken</td><td class="ok">Holds</td><td class="ok">Holds</td></tr>
+    <tr><td>A quantum computer capable of breaking X25519 using Shor&rsquo;s algorithm</td><td class="bad">Broken</td><td class="ok">Holds</td><td class="ok">Holds</td><td class="ok">Holds</td></tr>
+    <tr><td>A quantum attack on both X25519 and ML-KEM</td><td class="bad">Broken</td><td class="bad">Broken</td><td class="bad">Broken</td><td class="ok">Holds</td></tr>
+  </table>
+
+  <p>The third row is the case for diversifying across quantum-resistant assumptions. The protection also has to be in place when the data is sent, because nothing re-encrypts traffic an adversary has already recorded. A hybrid still contains components that must be replaced when they break, and key establishment is one piece of the migration. Signatures, credentials and trust anchors each need a strategy of their own.</p>
+
+  <div class="partline" id="p2">Part II</div>
+  <h2 class="part">Removal Is Slow</h2>
+
+  <h2 class="sec" id="s5"><span class="n">5</span>The Lesson of SHA-1</h2>
+  <p>Over my career we have retired RC2 and RC4. We moved from DES to Triple DES to AES, from MD2, MD4 and MD5 to SHA-1 and then SHA-2, and in many applications from RSA to elliptic curves. Some of those moves were forced by weaknesses. Others came from faster computers, performance needs or a better understanding of design. Replacing algorithms is old work, and SHA-1 shows how slowly we do it.</p>
+
+  <figure class="wide"><div class="scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1840 1290" font-family="Inter, 'Helvetica Neue', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">The SHA-1 to SHA-2 transition, 1995 to 2026</title>
+<desc id="d">Timeline in four lanes showing SHA-1 cryptanalysis, standards, platform support for SHA-2, and WebPKI policy, from the publication of SHA-1 in 1995 to the last SHA-1 signature sunset in 2026.</desc>
+<rect width="1840" height="1290" fill="#ffffff"/>
+<text x="40" y="58" font-size="30" font-weight="700" fill="#191919">The SHA-1 to SHA-2 transition took 21 years after the first break</text>
+<text x="40" y="88" font-size="16" fill="#666666">SHA-2 existed three years before SHA-1 was broken on paper. The last SHA-1 signatures permitted in the WebPKI were retired in September 2026.</text>
+<line x1="190" y1="215" x2="190" y2="1180" stroke="#e4e4e4" stroke-width="1"/>
+<text x="190" y="1204" font-size="14" fill="#666666" text-anchor="middle">1995</text>
+<line x1="240" y1="215" x2="240" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="290" y1="215" x2="290" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="340" y1="215" x2="340" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="390" y1="215" x2="390" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="440" y1="215" x2="440" y2="1180" stroke="#e4e4e4" stroke-width="1"/>
+<text x="440" y="1204" font-size="14" fill="#666666" text-anchor="middle">2000</text>
+<line x1="490" y1="215" x2="490" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="540" y1="215" x2="540" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="590" y1="215" x2="590" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="640" y1="215" x2="640" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="690" y1="215" x2="690" y2="1180" stroke="#e4e4e4" stroke-width="1"/>
+<text x="690" y="1204" font-size="14" fill="#666666" text-anchor="middle">2005</text>
+<line x1="740" y1="215" x2="740" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="790" y1="215" x2="790" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="840" y1="215" x2="840" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="890" y1="215" x2="890" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="940" y1="215" x2="940" y2="1180" stroke="#e4e4e4" stroke-width="1"/>
+<text x="940" y="1204" font-size="14" fill="#666666" text-anchor="middle">2010</text>
+<line x1="990" y1="215" x2="990" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1040" y1="215" x2="1040" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1090" y1="215" x2="1090" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1140" y1="215" x2="1140" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1190" y1="215" x2="1190" y2="1180" stroke="#e4e4e4" stroke-width="1"/>
+<text x="1190" y="1204" font-size="14" fill="#666666" text-anchor="middle">2015</text>
+<line x1="1240" y1="215" x2="1240" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1290" y1="215" x2="1290" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1340" y1="215" x2="1340" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1390" y1="215" x2="1390" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1440" y1="215" x2="1440" y2="1180" stroke="#e4e4e4" stroke-width="1"/>
+<text x="1440" y="1204" font-size="14" fill="#666666" text-anchor="middle">2020</text>
+<line x1="1490" y1="215" x2="1490" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1540" y1="215" x2="1540" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1590" y1="215" x2="1590" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1640" y1="215" x2="1640" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1690" y1="215" x2="1690" y2="1180" stroke="#e4e4e4" stroke-width="1"/>
+<text x="1690" y="1204" font-size="14" fill="#666666" text-anchor="middle">2025</text>
+<line x1="1740" y1="215" x2="1740" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="1790" y1="215" x2="1790" y2="1180" stroke="#e4e4e4" stroke-width="0.5"/>
+<line x1="569.9999999999955" y1="135" x2="1240.0" y2="135" stroke="#191919" stroke-width="1.5"/>
+<line x1="569.9999999999955" y1="129" x2="569.9999999999955" y2="141" stroke="#191919" stroke-width="1.5"/>
+<line x1="1240.0" y1="129" x2="1240.0" y2="141" stroke="#191919" stroke-width="1.5"/>
+<rect x="743.2999999999977" y="124" width="323.40000000000003" height="22" fill="#ffffff"/>
+<text x="904.9999999999977" y="140" font-size="14" font-weight="500" fill="#191919" text-anchor="middle">SHA-2 published to issuance ban, 13 years</text>
+<line x1="695.9999999999945" y1="165" x2="1297.5000000000045" y2="165" stroke="#191919" stroke-width="1.5"/>
+<line x1="695.9999999999945" y1="159" x2="695.9999999999945" y2="171" stroke="#191919" stroke-width="1.5"/>
+<line x1="1297.5000000000045" y1="159" x2="1297.5000000000045" y2="171" stroke="#191919" stroke-width="1.5"/>
+<rect x="842.4499999999996" y="154" width="308.6" height="22" fill="#ffffff"/>
+<text x="996.7499999999995" y="170" font-size="14" font-weight="500" fill="#191919" text-anchor="middle">Paper break to real collision, 12 years</text>
+<line x1="695.9999999999945" y1="195" x2="1775.5000000000018" y2="195" stroke="#191919" stroke-width="1.5"/>
+<line x1="695.9999999999945" y1="189" x2="695.9999999999945" y2="201" stroke="#191919" stroke-width="1.5"/>
+<line x1="1775.5000000000018" y1="189" x2="1775.5000000000018" y2="201" stroke="#191919" stroke-width="1.5"/>
+<rect x="1033.349999999998" y="184" width="404.8" height="22" fill="#ffffff"/>
+<text x="1235.7499999999982" y="200" font-size="14" font-weight="600" fill="#191919" text-anchor="middle">Paper break to last SHA-1 signature sunset, 21 years</text>
+<rect x="857.4999999999955" y="781" width="296.00000000000364" height="18" rx="4" fill="#00b894" opacity="0.22"/>
+<text x="1025.4999999999973" y="826" font-size="13" font-weight="600" fill="#191919" text-anchor="middle">Deployment gate, 2008 to 2014</text>
+<text x="1025.4999999999973" y="843" font-size="13" fill="#666666" text-anchor="middle">Pre-SP3 Windows XP clients, HSMs and CA software</text>
+<text x="1025.4999999999973" y="860" font-size="13" fill="#666666" text-anchor="middle">keep CAs on SHA-1 until XP support ends</text>
+<rect x="1310.0000000000045" y="1011" width="465.49999999999727" height="18" rx="4" fill="#f47230" opacity="0.22"/>
+<text x="1419.9999999999955" y="1056" font-size="13" font-weight="600" fill="#191919" text-anchor="middle">Legacy tail</text>
+<text x="1419.9999999999955" y="1073" font-size="13" fill="#666666" text-anchor="middle">SHA-1 survives in OCSP responses,</text>
+<text x="1419.9999999999955" y="1090" font-size="13" fill="#666666" text-anchor="middle">CRLs and old sub CA certificates</text>
+<line x1="190" y1="330" x2="1790" y2="330" stroke="#ec4647" stroke-width="2" opacity="0.55"/>
+<rect x="40" y="308" width="5" height="44" rx="2.5" fill="#ec4647"/>
+<text x="56" y="327" font-size="15" font-weight="700" fill="#191919">Cryptanalysis</text>
+<text x="56" y="345" font-size="12" fill="#666666">what was known</text>
+<text x="56" y="360" font-size="12" fill="#666666">about SHA-1</text>
+<line x1="190" y1="560" x2="1790" y2="560" stroke="#257de0" stroke-width="2" opacity="0.55"/>
+<rect x="40" y="538" width="5" height="44" rx="2.5" fill="#257de0"/>
+<text x="56" y="557" font-size="15" font-weight="700" fill="#191919">Standards</text>
+<text x="56" y="575" font-size="12" fill="#666666">NIST and IETF</text>
+<line x1="190" y1="790" x2="1790" y2="790" stroke="#00b894" stroke-width="2" opacity="0.55"/>
+<rect x="40" y="768" width="5" height="44" rx="2.5" fill="#00b894"/>
+<text x="56" y="787" font-size="15" font-weight="700" fill="#191919">Platform support</text>
+<text x="56" y="805" font-size="12" fill="#666666">SHA-2 certificate</text>
+<text x="56" y="820" font-size="12" fill="#666666">validation ships</text>
+<line x1="190" y1="1020" x2="1790" y2="1020" stroke="#f47230" stroke-width="2" opacity="0.55"/>
+<rect x="40" y="998" width="5" height="44" rx="2.5" fill="#f47230"/>
+<text x="56" y="1017" font-size="15" font-weight="700" fill="#191919">WebPKI policy</text>
+<text x="56" y="1035" font-size="12" fill="#666666">CA/Browser Forum</text>
+<text x="56" y="1050" font-size="12" fill="#666666">and browsers</text>
+<line x1="671.5000000000055" y1="330" x2="671.5000000000055" y2="312" stroke="#ec4647" stroke-width="1.25"/>
+<circle cx="671.5000000000055" cy="330" r="6.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<text x="667.5000000000055" y="270" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Aug 2004</text>
+<text x="667.5000000000055" y="287" font-size="13" fill="#191919" text-anchor="start">MD5 and SHA-0 collisions</text>
+<text x="667.5000000000055" y="304" font-size="13" fill="#191919" text-anchor="start">shown at CRYPTO</text>
+<line x1="695.9999999999945" y1="330" x2="695.9999999999945" y2="346" stroke="#ec4647" stroke-width="1.25"/>
+<circle cx="695.9999999999945" cy="330" r="6.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<text x="691.9999999999945" y="369" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Feb 2005</text>
+<text x="691.9999999999945" y="386" font-size="13" fill="#191919" text-anchor="start">Wang, Yin and Yu break SHA-1</text>
+<text x="691.9999999999945" y="403" font-size="13" fill="#191919" text-anchor="start">on paper, 2^69 work, then 2^63</text>
+<line x1="1228.9999999999986" y1="330" x2="1228.9999999999986" y2="312" stroke="#ec4647" stroke-width="1.25"/>
+<circle cx="1228.9999999999986" cy="330" r="6.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<text x="1224.9999999999986" y="270" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Oct 2015</text>
+<text x="1224.9999999999986" y="287" font-size="13" fill="#191919" text-anchor="start">Freestart collision</text>
+<text x="1224.9999999999986" y="304" font-size="13" fill="#191919" text-anchor="start">(The SHAppening)</text>
+<line x1="1297.5000000000045" y1="330" x2="1297.5000000000045" y2="346" stroke="#ec4647" stroke-width="1.25"/>
+<circle cx="1297.5000000000045" cy="330" r="6.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<text x="1293.5000000000045" y="369" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Feb 2017</text>
+<text x="1293.5000000000045" y="386" font-size="13" fill="#191919" text-anchor="start">SHAttered, the first</text>
+<text x="1293.5000000000045" y="403" font-size="13" fill="#191919" text-anchor="start">real SHA-1 collision</text>
+<line x1="1440.999999999999" y1="330" x2="1440.999999999999" y2="312" stroke="#ec4647" stroke-width="1.25"/>
+<circle cx="1440.999999999999" cy="330" r="6.5" fill="#ec4647" stroke="#ffffff" stroke-width="2"/>
+<text x="1436.999999999999" y="270" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Jan 2020</text>
+<text x="1436.999999999999" y="287" font-size="13" fill="#191919" text-anchor="start">SHA-1 is a Shambles,</text>
+<text x="1436.999999999999" y="304" font-size="13" fill="#191919" text-anchor="start">chosen-prefix collision</text>
+<line x1="204.99999999999773" y1="560" x2="204.99999999999773" y2="542" stroke="#257de0" stroke-width="1.25"/>
+<circle cx="204.99999999999773" cy="560" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="200.99999999999773" y="500" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Apr 1995</text>
+<text x="200.99999999999773" y="517" font-size="13" fill="#191919" text-anchor="start">SHA-1 published</text>
+<text x="200.99999999999773" y="534" font-size="13" fill="#191919" text-anchor="start">(FIPS 180-1)</text>
+<line x1="569.9999999999955" y1="560" x2="569.9999999999955" y2="542" stroke="#257de0" stroke-width="1.25"/>
+<circle cx="569.9999999999955" cy="560" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="565.9999999999955" y="500" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Aug 2002</text>
+<text x="565.9999999999955" y="517" font-size="13" fill="#191919" text-anchor="start">SHA-2 published</text>
+<text x="565.9999999999955" y="534" font-size="13" fill="#191919" text-anchor="start">(FIPS 180-2, draft 2001)</text>
+<line x1="712.5000000000023" y1="560" x2="712.5000000000023" y2="576" stroke="#257de0" stroke-width="1.25"/>
+<circle cx="712.5000000000023" cy="560" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="708.5000000000023" y="599" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Jun 2005</text>
+<text x="708.5000000000023" y="616" font-size="13" fill="#191919" text-anchor="start">RFC 4055, SHA-2 RSA</text>
+<text x="708.5000000000023" y="633" font-size="13" fill="#191919" text-anchor="start">signatures in X.509</text>
+<line x1="750.0000000000023" y1="560" x2="750.0000000000023" y2="474" stroke="#257de0" stroke-width="1.25"/>
+<circle cx="750.0000000000023" cy="560" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="746.0000000000023" y="432" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Mar 2006</text>
+<text x="746.0000000000023" y="449" font-size="13" fill="#191919" text-anchor="start">NIST tells agencies to</text>
+<text x="746.0000000000023" y="466" font-size="13" fill="#191919" text-anchor="start">leave SHA-1 by 2010</text>
+<line x1="870.9999999999945" y1="560" x2="870.9999999999945" y2="576" stroke="#257de0" stroke-width="1.25"/>
+<circle cx="870.9999999999945" cy="560" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="866.9999999999945" y="599" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Aug 2008</text>
+<text x="866.9999999999945" y="616" font-size="13" fill="#191919" text-anchor="start">TLS 1.2 (RFC 5246)</text>
+<text x="866.9999999999945" y="633" font-size="13" fill="#191919" text-anchor="start">adds SHA-256 to the protocol</text>
+<line x1="991.9999999999982" y1="560" x2="991.9999999999982" y2="542" stroke="#257de0" stroke-width="1.25"/>
+<circle cx="991.9999999999982" cy="560" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="987.9999999999982" y="500" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Jan 2011</text>
+<text x="987.9999999999982" y="517" font-size="13" fill="#191919" text-anchor="start">NIST SP 800-131A deprecates SHA-1,</text>
+<text x="987.9999999999982" y="534" font-size="13" fill="#191919" text-anchor="start">disallowed for signatures after 2013</text>
+<line x1="1587.5000000000023" y1="560" x2="1587.5000000000023" y2="542" stroke="#257de0" stroke-width="1.25"/>
+<circle cx="1587.5000000000023" cy="560" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="1583.5000000000023" y="500" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Dec 2022</text>
+<text x="1583.5000000000023" y="517" font-size="13" fill="#191919" text-anchor="start">NIST sets full SHA-1</text>
+<text x="1583.5000000000023" y="534" font-size="13" fill="#191919" text-anchor="start">retirement for end of 2030</text>
+<line x1="604.9999999999977" y1="790" x2="604.9999999999977" y2="772" stroke="#00b894" stroke-width="1.25"/>
+<circle cx="604.9999999999977" cy="790" r="6.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="600.9999999999977" y="730" font-size="13" font-weight="700" fill="#191919" text-anchor="start">2003</text>
+<text x="600.9999999999977" y="747" font-size="13" fill="#191919" text-anchor="start">NSS 3.8 (Mozilla)</text>
+<text x="600.9999999999977" y="764" font-size="13" fill="#191919" text-anchor="start">and Java 1.4.2</text>
+<line x1="715.9999999999991" y1="790" x2="715.9999999999991" y2="806" stroke="#00b894" stroke-width="1.25"/>
+<circle cx="715.9999999999991" cy="790" r="6.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="711.9999999999991" y="829" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Jul 2005</text>
+<text x="711.9999999999991" y="846" font-size="13" fill="#191919" text-anchor="start">OpenSSL 0.9.8</text>
+<text x="711.9999999999991" y="863" font-size="13" fill="#191919" text-anchor="start">(Linux)</text>
+<line x1="793.9999999999964" y1="790" x2="793.9999999999964" y2="704" stroke="#00b894" stroke-width="1.25"/>
+<circle cx="793.9999999999964" cy="790" r="6.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="789.9999999999964" y="679" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Jan 2007</text>
+<text x="789.9999999999964" y="696" font-size="13" fill="#191919" text-anchor="start">Windows Vista</text>
+<line x1="830.9999999999968" y1="790" x2="830.9999999999968" y2="874" stroke="#00b894" stroke-width="1.25"/>
+<circle cx="830.9999999999968" cy="790" r="6.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="826.9999999999968" y="897" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Oct 2007</text>
+<text x="826.9999999999968" y="914" font-size="13" fill="#191919" text-anchor="start">Mac OS X 10.5</text>
+<line x1="857.4999999999955" y1="790" x2="857.4999999999955" y2="772" stroke="#00b894" stroke-width="1.25"/>
+<circle cx="857.4999999999955" cy="790" r="6.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<text x="853.4999999999955" y="747" font-size="13" font-weight="700" fill="#191919" text-anchor="start">May 2008</text>
+<text x="853.4999999999955" y="764" font-size="13" fill="#191919" text-anchor="start">Windows XP SP3</text>
+<line x1="1065.0" y1="1020" x2="1065.0" y2="1002" stroke="#f47230" stroke-width="1.25"/>
+<circle cx="1065.0" cy="1020" r="6.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1069.0" y="943" font-size="13" font-weight="700" fill="#191919" text-anchor="end">Jul 2012</text>
+<text x="1069.0" y="960" font-size="13" fill="#191919" text-anchor="end">Baseline Requirements take effect,</text>
+<text x="1069.0" y="977" font-size="13" fill="#191919" text-anchor="end">SHA-1 allowed until SHA-256</text>
+<text x="1069.0" y="994" font-size="13" fill="#191919" text-anchor="end">is widely supported</text>
+<line x1="1133.4999999999945" y1="1020" x2="1133.4999999999945" y2="1036" stroke="#f47230" stroke-width="1.25"/>
+<circle cx="1133.4999999999945" cy="1020" r="6.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1129.4999999999945" y="1059" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Nov 2013</text>
+<text x="1129.4999999999945" y="1076" font-size="13" fill="#191919" text-anchor="start">Microsoft sets</text>
+<text x="1129.4999999999945" y="1093" font-size="13" fill="#191919" text-anchor="start">SHA-1 end dates</text>
+<line x1="1177.5" y1="1020" x2="1177.5" y2="934" stroke="#f47230" stroke-width="1.25"/>
+<circle cx="1177.5" cy="1020" r="6.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1173.5" y="892" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Sep to Oct 2014</text>
+<text x="1173.5" y="909" font-size="13" fill="#191919" text-anchor="start">Chrome sunset plan,</text>
+<text x="1173.5" y="926" font-size="13" fill="#191919" text-anchor="start">CA/B Forum Ballot 118 passes</text>
+<line x1="1240.0" y1="1020" x2="1240.0" y2="1104" stroke="#f47230" stroke-width="1.25"/>
+<circle cx="1240.0" cy="1020" r="6.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1236.0" y="1127" font-size="13" font-weight="700" fill="#191919" text-anchor="start">1 Jan 2016</text>
+<text x="1236.0" y="1144" font-size="13" fill="#191919" text-anchor="start">No new SHA-1</text>
+<text x="1236.0" y="1161" font-size="13" fill="#191919" text-anchor="start">certificates</text>
+<line x1="1297.5000000000045" y1="1020" x2="1297.5000000000045" y2="1002" stroke="#f47230" stroke-width="1.25"/>
+<circle cx="1297.5000000000045" cy="1020" r="6.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1293.5000000000045" y="960" font-size="13" font-weight="700" fill="#191919" text-anchor="start">Jan to May 2017</text>
+<text x="1293.5000000000045" y="977" font-size="13" fill="#191919" text-anchor="start">Chrome 56, Firefox 51, Safari,</text>
+<text x="1293.5000000000045" y="994" font-size="13" fill="#191919" text-anchor="start">Edge and IE reject SHA-1</text>
+<line x1="1561.0000000000036" y1="1020" x2="1561.0000000000036" y2="1002" stroke="#f47230" stroke-width="1.25"/>
+<circle cx="1561.0000000000036" cy="1020" r="6.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1557.0000000000036" y="943" font-size="13" font-weight="700" fill="#191919" text-anchor="start">2022</text>
+<text x="1557.0000000000036" y="960" font-size="13" fill="#191919" text-anchor="start">Ballot SC-053 ends SHA-1</text>
+<text x="1557.0000000000036" y="977" font-size="13" fill="#191919" text-anchor="start">signing by delegated</text>
+<text x="1557.0000000000036" y="994" font-size="13" fill="#191919" text-anchor="start">OCSP responders</text>
+<line x1="1775.5000000000018" y1="1020" x2="1775.5000000000018" y2="1036" stroke="#f47230" stroke-width="1.25"/>
+<circle cx="1775.5000000000018" cy="1020" r="6.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="1779.5000000000018" y="1059" font-size="13" font-weight="700" fill="#191919" text-anchor="end">15 Sep 2026</text>
+<text x="1779.5000000000018" y="1076" font-size="13" fill="#191919" text-anchor="end">Ballot SC-097, no SHA-1</text>
+<text x="1779.5000000000018" y="1093" font-size="13" fill="#191919" text-anchor="end">CRLs, SHA-1 sub CAs</text>
+<text x="1779.5000000000018" y="1110" font-size="13" fill="#191919" text-anchor="end">revoked</text>
+<text x="40" y="1248" font-size="13" fill="#666666">SHA-1 remains in OCSP CertID hashes (issuerNameHash and issuerKeyHash) under RFC 5019. Ballot SC-097 leaves that use in place.</text>
+<text x="40" y="1268" font-size="13" fill="#666666">Sources: NIST FIPS 180-1 and 180-2, NIST SP 800-131A, IETF RFCs 4055 and 5246, CA/Browser Forum Ballots 118, SC-053 and SC-097, vendor release notes.</text>
+</svg></div><figcaption>The SHA-1 to SHA-2 transition across cryptanalysis, standards, platform support and WebPKI policy.</figcaption></figure>
+
+  <p>The replacement existed three years before the first break. The warning came twelve years before the first real collision. The last SHA-1 signatures permitted in the WebPKI took 21 years to retire, and NIST&rsquo;s broader transition is scheduled to finish in 2030.</p>
+  <p>The availability of a replacement algorithm was not the main constraint. Look at the platform lane. SHA-2 certificate validation reached Windows XP with Service Pack 3 in 2008, and certificate authorities stayed on SHA-1 until XP support ended in 2014, because the installed base of older clients, HSMs and CA software constrained what could be deployed without breaking customers. Libraries had to support SHA-2. Protocols and credential formats had to change. Products had to adopt the changes, organizations had to deploy the products, and some hardware had to be replaced outright.</p>
+  <p>Every operator had to learn what depended on SHA-1, whether the other end of each connection supported the replacement, and what would break on the day support ended. The pace was set by how much disruption each party could absorb.</p>
+  <blockquote>We built a world that depended on the algorithm, and then had to find every place the dependency lived.</blockquote>
+  <p>Put SIKE and SHA-1 side by side. One shows how fast confidence in a construction collapses. The other shows how long a dependency survives in deployed systems. AI is accelerating the first. We have to get much better at the second.</p>
+
+  <h2 class="sec" id="s6"><span class="n">6</span>It Takes Two</h2>
+  <p>Most cryptography involves more than one party. One encrypts and another decrypts. One signs and another verifies. Two endpoints negotiate a protocol and establish shared keys. They need compatible implementations and configurations, and they are often run by different organizations. For a public web service, the other party is somebody&rsquo;s browser.</p>
+  <p>A large public-facing service I know wanted to turn off SSL 3.0 and move its users to modern TLS. The first question was simple. What breaks if we do this?</p>
+  <p>They could not answer it. They had to change their logging configuration, build a way to collect and aggregate data from their web servers, and analyze what it said about the capabilities of their clients. With that work done, retiring SSL 3.0 looked like it would affect about one percent of traffic. One percent seemed a reasonable breakage budget for the security gained.</p>
+  <p>Before proceeding, they looked at who the one percent were. IP geolocation showed that the affected connections were overwhelmingly concentrated in one part of the world.</p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" role="img" aria-label="One percent of all connections needing SSL 3.0 looks small in aggregate. Nearly all of those connections came from a single region."><defs><marker id="ah-one" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="300" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">THE SAME ONE PERCENT, COUNTED TWO WAYS</text><text class="subtitle" x="33" y="62" text-anchor="start">Illustrative proportions. The service found its SSL 3.0 clients concentrated in one part of the world.</text><text class="eyebrow" x="33" y="104" text-anchor="start">BY CONNECTION</text><rect x="33" y="122" width="376" height="30" fill="#EFF3F6" stroke="#D3DCE3"/><rect x="409" y="122" width="8" height="30" fill="#A84A38"/><text class="sub" x="33" y="174" text-anchor="start" fill="#26323F">99% negotiate TLS</text><text class="sub" x="417" y="174" text-anchor="end" fill="#A84A38">1% need SSL 3.0</text><text class="label" x="33" y="216" text-anchor="start" fill="#26323F">Reads as an acceptable</text><text class="label" x="33" y="236" text-anchor="start" fill="#26323F">breakage budget.</text><line x1="470" y1="92" x2="470" y2="270" stroke="#D3DCE3"/><text class="eyebrow" x="510" y="104" text-anchor="start">WHERE THE ONE PERCENT COMES FROM</text><text class="sub" x="510" y="136" text-anchor="start" fill="#26323F">Region A</text><rect x="590" y="122" width="330" height="20" fill="#EFF3F6" stroke="#D3DCE3"/><rect x="590" y="122" width="10" height="20" fill="#66788A"/><text class="sub" x="510" y="164" text-anchor="start" fill="#26323F">Region B</text><rect x="590" y="150" width="330" height="20" fill="#EFF3F6" stroke="#D3DCE3"/><rect x="590" y="150" width="7" height="20" fill="#66788A"/><text class="sub" x="510" y="192" text-anchor="start" fill="#26323F">Region C</text><rect x="590" y="178" width="330" height="20" fill="#EFF3F6" stroke="#D3DCE3"/><rect x="590" y="178" width="13" height="20" fill="#66788A"/><text class="sub" x="510" y="220" text-anchor="start" fill="#26323F">Region D</text><rect x="590" y="206" width="330" height="20" fill="#EFF3F6" stroke="#D3DCE3"/><rect x="590" y="206" width="7" height="20" fill="#66788A"/><text class="sub" x="510" y="248" text-anchor="start" fill="#26323F">Region E</text><rect x="590" y="234" width="330" height="20" fill="#EFF3F6" stroke="#D3DCE3"/><rect x="590" y="234" width="293" height="20" fill="#A84A38"/><text class="sub" x="590" y="274" text-anchor="start">share of the affected connections, by region</text></svg><figcaption>The breakage was small in aggregate and concentrated in one place.</figcaption></figure>
+
+  <p>What had looked like acceptable breakage would have fallen almost entirely on one population. The mathematics of the algorithms was never the difficulty. Knowing the consequences of changing them was.</p>
+  <p>Two things follow. First, a negotiated handshake reveals what a client chose and little about what else it supports. Answering &ldquo;what breaks&rdquo; takes additional telemetry, controlled experiments and staged deployments. Second, the count of failed connections is the wrong unit. The unit is who depends on the system. That matters most in critical infrastructure, healthcare, financial services and public services, where the people and devices on the other end often cannot upgrade.</p>
+  <blockquote>The cost of breaking one percent of connections depends on which one percent.</blockquote>
+
+  <h2 class="sec" id="s7"><span class="n">7</span>Protocols Have to Change Too</h2>
+  <p>Cryptographic agility is often described as swapping one implementation for another. Sometimes it is that simple. More often the algorithm is not interchangeable with its replacement.</p>
+  <p>Protocols carry assumptions about key and signature sizes, the number of exchanges needed to establish keys, which party performs which operation, and which mathematical primitives are available. A signature of 17,000 bytes creates problems for a protocol that a signature of 64 bytes never did. A key establishment mechanism can have a different shape from the one it replaces. Those differences show up as latency, fragmentation, bandwidth, memory consumption and hardware requirements, and in the behavior of every middlebox the protocol crosses.</p>
+  <p>This is why post-quantum support has required changes to protocols and credential formats. A protocol designed around RSA or elliptic curves does not accept an arbitrary post-quantum algorithm and keep working well.</p>
+  <p>Negotiation has security properties of its own. A system that supports several algorithms and versions must prevent an attacker from steering both parties to the weakest one. These are architecture and interoperability problems as much as cryptographic ones, and with more algorithms in use we will meet them more often. Making them manageable takes tooling, telemetry, test environments, standards and operational process. When the replacement has a different shape, the change reaches the protocol, and a protocol change needs both ends and everything in between.</p>
+
+  <h2 class="sec" id="s8"><span class="n">8</span>Nobody Owns It</h2>
+  <p>Ask most organizations who is responsible for their use of cryptography and nobody has a good answer. Network security, application security, identity, infrastructure, database, endpoint, procurement and compliance teams each make cryptographic decisions. In my experience, nobody is accountable for the whole.</p>
+  <p>Who knows where cryptography is used, why it is used, what security properties are expected of it, and what depends on those properties? Who measures how long the organization takes to respond when one of its assumptions fails?</p>
+  <p>What exists instead is a set of people managing individual systems that happen to use cryptography, a policy listing approved algorithms and key sizes, and products that each address one aspect of the problem.</p>
+  <p>One of the more telling indications of this is the market for cryptographic discovery products. A market for tools that discover something organizations depend on exists because they have not been managing it. An organization that manages credential issuance knows which credentials it issued and where they belong. One that manages key generation knows its keys, what each is authorized to do and where each is used. One that manages protocol configuration knows which versions and algorithms are enabled and what depends on them.</p>
+  <p>Discovery is good for three things. It sets a baseline, it catches what bypassed the process, and it independently verifies that reality matches the records. When discovery is the main way an organization learns where it uses cryptography, the context needed to manage that cryptography is already gone.</p>
+  <blockquote>We are doing archaeology.</blockquote>
+  <p>The fix is systems that generate and maintain this information as a byproduct of operating.</p>
+
+  <h2 class="sec" id="s9"><span class="n">9</span>Distribution Is Not Management</h2>
+  <p>What most organizations call key management is a database of secrets. Applications authenticate to it, fetch the secrets they are allowed to have, and load them into files, environment variables or memory. This beats developers copying secrets between systems by hand. It centralizes access control, reduces some sprawl and records who retrieved what.</p>
+  <p>Then the application has the secret. From there it can land in a configuration file, process memory, a swap file, a crash dump, a backup or a container image. It can be copied to another machine to make something work and stay on disk long after anyone needs it. It may grant broad access for years. The system that handed it out sees none of this. It cannot count the copies or confirm that any were destroyed.</p>
+  <blockquote>In some environments, we have industrialized secrets spray.</blockquote>
+  <p>Access control on the database decides who can retrieve a key. It has no say over what the application does afterward, and revoking that access does not, by itself, invalidate the copies already distributed. That gap sets the difficulty of responding to a compromise or a cryptographic failure.</p>
+  <p>There is a better model, and it is old. At Microsoft, in the Windows Vista and Windows Server 2008 generation, we introduced key isolation through Cryptography Next Generation and applied it to Schannel, the Windows implementation of TLS.<a href="#r9"><sup>[9]</sup></a> Long-lived private keys no longer had to sit in the memory of the applications that used them, including applications terminating TLS. The application requests an operation, the operation runs in a separate operating system security context, and the application receives the result.</p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 350" role="img" aria-label="With the private key in the TLS server process, a memory disclosure exposes it. With the key held by a separate key service, the same disclosure exposes only a handle."><defs><marker id="ah-iso" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="350" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">POSSESSING A KEY VERSUS USING IT</text><text class="subtitle" x="33" y="62" text-anchor="start">The same memory disclosure, with the private key inside and outside the vulnerable process.</text><text class="eyebrow" x="33" y="104" text-anchor="start">KEY IN THE PROCESS</text><rect x="33" y="118" width="400" height="130" rx="9" fill="#FFFFFF" stroke="#66788A" stroke-width="1.5"/><text class="label" x="49" y="142" text-anchor="start" fill="#26323F">TLS server process</text><rect x="49" y="158" width="120" height="30" rx="6" fill="#EFF3F6" stroke="#66788A" stroke-width="1.2"/><text class="chip" x="109.0" y="178" text-anchor="middle" fill="#66788A">session data</text><rect x="177" y="158" width="110" height="30" rx="6" fill="#EFF3F6" stroke="#66788A" stroke-width="1.2"/><text class="chip" x="232.0" y="178" text-anchor="middle" fill="#66788A">passwords</text><rect x="295" y="158" width="122" height="30" rx="6" fill="#F8ECE9" stroke="#A84A38" stroke-width="1.2"/><text class="chip" x="356.0" y="178" text-anchor="middle" fill="#A84A38">private key</text><text class="sub" x="49" y="226" text-anchor="start">bug lets a client read this memory</text><line x1="233" y1="250" x2="233" y2="290" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-iso)"/><text class="label" x="233" y="312" text-anchor="middle" fill="#A84A38">Attacker gets the key</text><text class="sub" x="233" y="330" text-anchor="middle">every certificate using it must be replaced</text><line x1="480" y1="92" x2="480" y2="336" stroke="#D3DCE3"/><text class="eyebrow" x="527" y="104" text-anchor="start">KEY ISOLATED</text><rect x="527" y="118" width="230" height="130" rx="9" fill="#FFFFFF" stroke="#66788A" stroke-width="1.5"/><text class="label" x="543" y="142" text-anchor="start" fill="#26323F">TLS server process</text><rect x="543" y="158" width="104" height="30" rx="6" fill="#EFF3F6" stroke="#66788A" stroke-width="1.2"/><text class="chip" x="595.0" y="178" text-anchor="middle" fill="#66788A">session data</text><rect x="655" y="158" width="88" height="30" rx="6" fill="#EFF3F6" stroke="#66788A" stroke-width="1.2"/><text class="chip" x="699.0" y="178" text-anchor="middle" fill="#66788A">passwords</text><rect x="543" y="196" width="104" height="30" rx="6" fill="#E7F3F0" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="595.0" y="216" text-anchor="middle" fill="#1E7A6C">key handle</text><rect x="812" y="118" width="115" height="130" rx="9" fill="#E7F3F0" stroke="#1E7A6C" stroke-width="1.5"/><text class="label" x="869.5" y="142" text-anchor="middle" fill="#1E7A6C">Key service</text><rect x="822" y="158" width="95" height="30" rx="6" fill="#E7F3F0" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="869.5" y="178" text-anchor="middle" fill="#1E7A6C">private key</text><text class="sub" x="869.5" y="226" text-anchor="middle">separate context</text><line x1="759" y1="170" x2="808" y2="170" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-iso)"/><text class="sub" x="784" y="162" text-anchor="middle" fill="#26323F">sign</text><line x1="810" y1="212" x2="761" y2="212" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-iso)"/><text class="sub" x="784" y="230" text-anchor="middle" fill="#26323F">result</text><line x1="642" y1="250" x2="642" y2="290" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-iso)"/><text class="label" x="727" y="312" text-anchor="middle" fill="#1E7A6C">Attacker gets memory contents, no key</text><text class="sub" x="727" y="330" text-anchor="middle">a second boundary still has to be crossed</text></svg><figcaption>Isolation turns the loss of a process into the loss of what that process held, and the key is no longer among it.</figcaption></figure>
+
+  <p>That design sets an invariant. Compromising the memory of an application is not enough to extract an isolated key, because the attacker has to cross a second boundary. We made that decision years before Heartbleed, and Heartbleed showed what it was worth. A server that held its key in the vulnerable process could lose the key to a memory read. If that key was properly isolated, reading the vulnerable process&rsquo;s memory would not, on its own, expose the key. Other sensitive material in that process could still be exposed.</p>
+  <p>An application that proves possession of a private key needs to produce a signature. It has no need for the key itself. An application that decrypts needs the result of one authorized decryption. A compromised application can still request the operations it is authorized for, so those authorizations have to be managed too.</p>
+  <p>This is what I mean by managing cryptography at runtime. Operating system isolation, hardware security modules, TPMs, secure elements and dedicated cryptographic services can all provide it. Whatever the mechanism, the system has to know which entity is using a key, which operations it may perform, under what conditions, and how that permission is changed or withdrawn. Authorization to use a key is separate from authorization to possess it, and both should expire.</p>
+  <p>Hardware-backed protection is itself something to manage. ROCA and EUCLEAK were failures inside the hardware meant to protect keys. The hardware, its firmware, its implementations and the trust relationships around it all belong in the inventory.</p>
+
+  <div class="partline" id="p3">Part III</div>
+  <h2 class="part">Making It Routine</h2>
+
+  <h2 class="sec" id="s10"><span class="n">10</span>The Missing Control Plane</h2>
+  <p>Compute, storage, networking and databases are the building blocks of the systems we operate. Each has grown a control plane, because operating them at scale takes more than an API for consuming them. We needed ways to express intent, set policy, see the state of the infrastructure, provision resources, manage their lifecycles, observe their behavior and coordinate changes across everything that depends on them.</p>
+  <p>Cryptography is another one of those building blocks. It is used throughout the stack, from the firmware that initializes our hardware to the operating systems, databases, disks and applications that run on it. Yet most organizations have no comparable, coherent control plane for its use. We have libraries that perform operations, hardware that protects keys, certificate authorities that issue credentials, databases that store secrets and products that discover where cryptography is used. Most organizations have nothing that ties them together.</p>
+  <p>Picture running compute this way. You scan your networks periodically to find out which virtual machines exist, keep a calendar to remember when to replace them, and negotiate with each application owner whenever an underlying component changes. That is close to how most organizations run cryptography.</p>
+
+  <table>
+    <tr><th></th><th>Compute, with a control plane</th><th>Cryptography, in most organizations</th></tr>
+    <tr><td><strong>Inventory</strong></td><td>An API lists every instance</td><td>Periodic scans look for keys and certificates</td></tr>
+    <tr><td><strong>Lifecycle</strong></td><td>Instances are replaced automatically</td><td>Expiry dates sit in calendars and spreadsheets</td></tr>
+    <tr><td><strong>Change</strong></td><td>Rolling deployment with health checks</td><td>Manual coordination with each application owner</td></tr>
+    <tr><td><strong>Policy</strong></td><td>Declared once and enforced at provisioning</td><td>Written in a standard and checked at audit</td></tr>
+    <tr><td><strong>Telemetry</strong></td><td>Collected by default for every resource</td><td>Logging reconfigured when a question comes up</td></tr>
+  </table>
+
+  <p>If cryptography is infrastructure, it should come with the capabilities we expect of infrastructure.</p>
+  <p><strong>Know where we use it.</strong> The algorithms, protocols, implementations, credentials, keys and trust anchors we depend on, including those embedded in the products and hardware we buy.</p>
+  <p><strong>Know why we use it.</strong> The security properties we are trying to establish, the information and resources being protected, and the assumptions made about the environment and the adversary.</p>
+  <p><strong>Use it as designed.</strong> Policies for algorithms, parameters, cryptoperiods and implementation requirements, enforced by the systems that provision cryptography.</p>
+  <p><strong>Manage keys through their whole lifecycle.</strong> Generation, storage, authorization, use, rotation, revocation, retirement and destruction, with applications granted operations in place of copies wherever practical.</p>
+  <p><strong>Know the dependencies.</strong> Which systems, users and external parties rely on each cryptographic choice, and whether they can support an alternative.</p>
+  <p><strong>See how it behaves in production.</strong> Telemetry showing which algorithms and protocol versions are in use, whether policy is being enforced, and where the exceptions are.</p>
+  <p><strong>Measure the consequences of change.</strong> An estimate of what breaks when an algorithm is introduced or retired, a protocol configuration changes or a trust anchor is replaced, counted both in volume and in business and societal consequence.</p>
+  <p><strong>Exercise the lifecycle routinely.</strong> Automated issuance, deployment, replacement and retirement of keys and credentials, and practiced migration of algorithms and trust anchors before an incident demands it.</p>
+  <p><strong>Assign responsibility.</strong> One accountable owner for these capabilities and for keeping the organization&rsquo;s use of cryptography consistent with its security objectives.</p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" role="img" aria-label="A cryptographic control plane holding inventory, policy, lifecycle, telemetry and ownership, sending policy down to and reading state up from a data plane of libraries, hardware, CAs, secret stores, protocol endpoints and firmware."><defs><marker id="ah-plane" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="340" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">A CONTROL PLANE FOR CRYPTOGRAPHY</text><text class="subtitle" x="33" y="62" text-anchor="start">Policy and lifecycle are managed in one place. Operations stay where they run.</text><rect x="33" y="86" width="894" height="92" rx="9" fill="#EDF1FA" stroke="#3F5DA8" stroke-width="1.5"/><text class="eyebrow" x="53" y="112" text-anchor="start" fill="#3F5DA8">CONTROL PLANE</text><text class="sub" x="907" y="112" text-anchor="end">what should be true, and what is</text><rect x="53.0" y="126" width="161.2" height="36" rx="6" fill="#FFFFFF" stroke="#3F5DA8" stroke-width="1.2"/><text class="chip" x="133.6" y="149" text-anchor="middle" fill="#3F5DA8">Inventory</text><rect x="226.2" y="126" width="161.2" height="36" rx="6" fill="#FFFFFF" stroke="#3F5DA8" stroke-width="1.2"/><text class="chip" x="306.8" y="149" text-anchor="middle" fill="#3F5DA8">Policy</text><rect x="399.4" y="126" width="161.2" height="36" rx="6" fill="#FFFFFF" stroke="#3F5DA8" stroke-width="1.2"/><text class="chip" x="480.0" y="149" text-anchor="middle" fill="#3F5DA8">Lifecycle</text><rect x="572.6" y="126" width="161.2" height="36" rx="6" fill="#FFFFFF" stroke="#3F5DA8" stroke-width="1.2"/><text class="chip" x="653.2" y="149" text-anchor="middle" fill="#3F5DA8">Telemetry</text><rect x="745.8" y="126" width="161.2" height="36" rx="6" fill="#FFFFFF" stroke="#3F5DA8" stroke-width="1.2"/><text class="chip" x="826.4" y="149" text-anchor="middle" fill="#3F5DA8">Ownership</text><line x1="330" y1="182" x2="330" y2="226" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-plane)"/><text class="sub" x="342" y="208" text-anchor="start" fill="#26323F">policy, issuance, rotation, revocation</text><line x1="630" y1="226" x2="630" y2="182" stroke="#66788A" stroke-width="1.4" marker-end="url(#ah-plane)"/><text class="sub" x="642" y="208" text-anchor="start" fill="#26323F">state, usage, exceptions</text><rect x="33" y="230" width="894" height="92" rx="9" fill="#E7F3F0" stroke="#1E7A6C" stroke-width="1.5"/><text class="eyebrow" x="53" y="256" text-anchor="start" fill="#1E7A6C">DATA PLANE</text><text class="sub" x="907" y="256" text-anchor="end">where cryptographic operations happen</text><rect x="53.0" y="270" width="132.3" height="36" rx="6" fill="#FFFFFF" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="119.2" y="293" text-anchor="middle" fill="#1E7A6C">Libraries</text><rect x="197.3" y="270" width="132.3" height="36" rx="6" fill="#FFFFFF" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="263.5" y="293" text-anchor="middle" fill="#1E7A6C">HSMs, TPMs</text><rect x="341.7" y="270" width="132.3" height="36" rx="6" fill="#FFFFFF" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="407.8" y="293" text-anchor="middle" fill="#1E7A6C">CAs</text><rect x="486.0" y="270" width="132.3" height="36" rx="6" fill="#FFFFFF" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="552.2" y="293" text-anchor="middle" fill="#1E7A6C">Secret stores</text><rect x="630.3" y="270" width="132.3" height="36" rx="6" fill="#FFFFFF" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="696.5" y="293" text-anchor="middle" fill="#1E7A6C">Endpoints</text><rect x="774.7" y="270" width="132.3" height="36" rx="6" fill="#FFFFFF" stroke="#1E7A6C" stroke-width="1.2"/><text class="chip" x="840.8" y="293" text-anchor="middle" fill="#1E7A6C">Firmware</text></svg><figcaption>Managing policy and lifecycle in one place does not require performing every operation in one place.</figcaption></figure>
+
+  <p>A control plane is separate from the data plane it governs. Cryptographic operations can stay distributed across libraries, hardware and services while policy and lifecycle are managed coherently above them.</p>
+  <p>A control plane holds the intended state of the infrastructure, observes the actual state and reconciles the two. Cryptography should work the same way. When our understanding of an algorithm changes, we change the policy that governs its use, see which systems are affected and coordinate their move to an acceptable alternative. Today most organizations would have to start by discovering what they have.</p>
+  <p>The capabilities come with metrics, and the metrics show how far along an organization is.</p>
+
+  <table>
+    <tr><th>Metric</th><th>What it shows</th></tr>
+    <tr><td>Time to determine exposure to a named vulnerability</td><td>Whether the inventory exists</td></tr>
+    <tr><td>Share of cryptographic dependencies that are known</td><td>How much is still archaeology</td></tr>
+    <tr><td>Count of long-lived or exportable keys</td><td>How much is distributed instead of managed</td></tr>
+    <tr><td>Time to replace a class of credentials</td><td>Whether the lifecycle is automated</td></tr>
+    <tr><td>Ability to remove a compromised trust anchor</td><td>Whether the deepest dependencies can change at all</td></tr>
+    <tr><td>Share of infrastructure that can change algorithms without manual work</td><td>How agile the deployment is, as opposed to the library</td></tr>
+  </table>
+
+  <p>We learned how to manage the other foundations of our infrastructure at scale. Cryptography is overdue for the same treatment.</p>
+
+  <h2 class="sec" id="s11"><span class="n">11</span>Exercise the Lifecycle</h2>
+  <p>A decade ago, if you said &ldquo;TLS&rdquo; to a site reliability engineer, the word that came back was &ldquo;outage.&rdquo; Certificates were managed by hand. Someone requested one, copied it and its private key to the right systems, wrote the expiration date somewhere and hoped the next person would remember.</p>
+  <p>Replacement day offered many ways to fail. Some systems using the certificate were unknown. The certificate was replaced on some machines and missed on others. An application needed a restart to pick up the new one. A dependent system did not trust the new issuing CA. Each replacement exercised a process nobody had run for a year or more.</p>
+  <p>Kerberos is the contrast. Tickets live for hours. Active Directory&rsquo;s default is ten. They are acquired, renewed and replaced continuously, and the people using those systems never think about it. We don&rsquo;t generally associate routine ticket expiry with outages in the way we historically associated certificate expiration with outages. The ticket lifecycle is continuously exercised, and when it stops working, the problem shows up within hours. The long-lived keys underneath Kerberos, such as service account and krbtgt keys, get no such exercise and are rotated far less often.</p>
+
+  <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 290" role="img" aria-label="In one year a manually managed one-year certificate is replaced once, an automated 90-day certificate six times, and a ten-hour Kerberos ticket 876 times."><defs><marker id="ah-cad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1 L 9 5 L 0 9 z" fill="#66788A"/></marker></defs><rect x="0" y="0" width="960" height="290" fill="#FFFFFF"/><text class="eyebrow" x="33" y="40" text-anchor="start">HOW OFTEN THE REPLACEMENT PATH RUNS IN ONE YEAR</text><text class="subtitle" x="33" y="62" text-anchor="start">The more often a lifecycle runs, the sooner a broken one is noticed.</text><text class="label" x="33" y="112" text-anchor="start" fill="#26323F">Manual certificate</text><text class="sub" x="33" y="129" text-anchor="start">one-year lifetime</text><line x1="250" y1="110" x2="830" y2="110" stroke="#D3DCE3" stroke-width="1"/><rect x="828.0" y="99" width="4" height="22" fill="#A84A38"/><text class="big" x="854" y="116" text-anchor="start" fill="#A84A38">1</text><text class="label" x="33" y="170" text-anchor="start" fill="#26323F">Automated certificate</text><text class="sub" x="33" y="187" text-anchor="start">90 days, renewed every 60</text><line x1="250" y1="168" x2="830" y2="168" stroke="#D3DCE3" stroke-width="1"/><rect x="343.3" y="157" width="4" height="22" fill="#A8711C"/><rect x="438.7" y="157" width="4" height="22" fill="#A8711C"/><rect x="534.0" y="157" width="4" height="22" fill="#A8711C"/><rect x="629.4" y="157" width="4" height="22" fill="#A8711C"/><rect x="724.7" y="157" width="4" height="22" fill="#A8711C"/><rect x="820.1" y="157" width="4" height="22" fill="#A8711C"/><text class="big" x="854" y="174" text-anchor="start" fill="#A8711C">6</text><text class="label" x="33" y="228" text-anchor="start" fill="#26323F">Kerberos ticket</text><text class="sub" x="33" y="245" text-anchor="start">ten-hour lifetime</text><line x1="250" y1="226" x2="830" y2="226" stroke="#D3DCE3" stroke-width="1"/><rect x="250" y="215" width="580" height="22" fill="#1E7A6C"/><text class="big" x="854" y="232" text-anchor="start" fill="#1E7A6C">876</text><text class="sub" x="854" y="84" text-anchor="start">runs</text><line x1="250.0" y1="254" x2="250.0" y2="260" stroke="#66788A"/><text class="sub" x="250.0" y="276" text-anchor="middle">start</text><line x1="394.6" y1="254" x2="394.6" y2="260" stroke="#66788A"/><text class="sub" x="394.6" y="276" text-anchor="middle">3 months</text><line x1="539.2" y1="254" x2="539.2" y2="260" stroke="#66788A"/><text class="sub" x="539.2" y="276" text-anchor="middle">6 months</text><line x1="685.4" y1="254" x2="685.4" y2="260" stroke="#66788A"/><text class="sub" x="685.4" y="276" text-anchor="middle">9 months</text><line x1="830.0" y1="254" x2="830.0" y2="260" stroke="#66788A"/><text class="sub" x="830.0" y="276" text-anchor="middle">1 year</text></svg><figcaption>A process that runs once a year is tested once a year.</figcaption></figure>
+
+  <p>Automated certificate management with ACME moved certificates toward the Kerberos end. Issuance and replacement became an ordinary part of running a service, where they had been an event that required several people to line up their calendars. Shorter-lived credentials with automation and monitoring limit the duration of exposure and force the replacement mechanism to keep working.</p>
+  <p>One of the longstanding ways we manage cryptographic risk is limiting how long we rely on a key. We call the limit a cryptoperiod, and it depends on the strength of the algorithm, the sensitivity of what the key protects, how the key is generated and managed, how much it is used and what its compromise would cost.<a href="#r6"><sup>[6]</sup></a> I maintain <a href="https://keylength.goodkey.co/">Keylength</a> as a way to explore published recommendations on key sizes and security lifetimes.<a href="#r7"><sup>[7]</sup></a> How long a key is used and how long its protection must last are separate numbers. A key used for minutes can protect information that has to stay confidential for decades.</p>
+  <p>Reliability engineering already knows the principle. We automate deployments, test continuously, monitor behavior, exercise failover and restore backups to prove they restore. We do it because a capability that has not been exercised recently cannot be counted on. Cryptography gets no exemption. An organization whose first algorithm replacement, trust anchor replacement or mass credential rotation happens during a major incident is running the drill for the first time under the worst conditions.</p>
+
+  <h2 class="sec" id="s12"><span class="n">12</span>Go to the Gym</h2>
+  <p>I recently had an exchange with Dmitri Alperovitch about all of this.<a href="#r14"><sup>[14]</sup></a> He raised a fair concern. Post-quantum migration is an enormous, expensive project for most enterprises, and few are treating it as something they will repeat. If we are about to learn something that changes which algorithms to use, why spend the money now?</p>
+  <p>The difficulty and expense are the reason to start now. His premise is right, though. An organization that spends millions replacing one set of algorithms with another, and changes nothing about how it manages cryptography, will be in the same position the next time an algorithm has to go. It will have paid for a migration without acquiring the ability to migrate. Once we were talking about using this transition to build a repeatable capability, we agreed.</p>
+  <p>Heather Adkins put it best:<a href="#r15"><sup>[15]</sup></a></p>
+  <blockquote>The enterprises that survive will be the ones that go to the gym now, build muscle and agility, for whatever comes.</blockquote>
+  <p>Many of the organizations I work with are hoping their vendors will handle the post-quantum migration for them. That hasn&rsquo;t worked particularly well in previous transitions, and I don&rsquo;t expect it to work this time either. Vendors can ship updated implementations, support new algorithms and build better tools. They do not know how you integrated their products, which business processes depend on them, which external parties you communicate with, what you are protecting or how much disruption you can absorb. Those decisions stay with you.</p>
+  <p>Start the post-quantum transition now and do it in stages. Prioritize by the risks you are managing. Measure compatibility. Build migration mechanisms and exercise them in production. Use the transition to fix the architectural decisions that made cryptographic change hard. None of that work loses value if ML-KEM or ML-DSA is later replaced, and none of it depends on the arrival date of a cryptographically relevant quantum computer. These are capabilities we should have had all along.</p>
+  <p>The prospect of AI helping us make fundamental advances in mathematics is one of the more compelling arguments for making these tools broadly available to researchers. The security of the cryptography we use is in large part a product of open scientific inquiry and independent scrutiny. We publish constructions so that people will try to break them, and the people who find the weaknesses are often the people who design the successors. SIKE failing inside the NIST process was the process working. The lattice research is the same process with better tools, and it arrived before the quantum computers that motivate it. The responsible disclosure of the findings and the formation of CIRG are encouraging.</p>
+  <p>Finding that an assumption is weaker than we believed is one kind of work. Moving billions of people off the systems that depend on it is another, and we need expertise in both. I want researchers equipped with capable AI to keep learning faster. I do not want that progress held back by our inability to manage the cryptography we have already deployed.</p>
+  <p>We can decide how much of the work of responding to the next cryptographic failure gets done before it happens. The science of cryptography should be exciting. The operation of cryptography should be boring, and the only way to make it boring is to make it routine.</p>
+
+  <div class="sources">
+    <h3>Sources</h3>
+    <ol>
+      <li id="r1">Cryptography Incident Review Group, <a href="https://cirg.org/statements/1/">Initial Assessment of Anthropic&rsquo;s Findings on Lattice Cryptography</a>, November 30, 2026.</li>
+      <li id="r2">Anthropic, <a href="https://www.anthropic.com/research/discovering-cryptographic-weaknesses">Discovering Cryptographic Weaknesses with Claude</a>, July 28, 2026, on HAWK, reduced-round AES and vulnerabilities in OpenSSL (<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-45445">CVE-2026-45445</a>) and wolfSSL (<a href="https://nvd.nist.gov/vuln/detail/CVE-2026-5194">CVE-2026-5194</a>).</li>
+      <li id="r3">Wouter Castryck and Thomas Decru, <a href="https://eprint.iacr.org/2022/975">An Efficient Key Recovery Attack on SIDH</a>, IACR ePrint 2022/975.</li>
+      <li id="r4">NIST, <a href="https://csrc.nist.gov/news/2022/nist-transitioning-away-from-sha-1-for-all-apps">NIST Transitioning Away from SHA-1 for All Applications</a>, December 2022.</li>
+      <li id="r5">Stevens, Bursztein, Karpman, Albertini and Markov, <a href="https://shattered.io/">SHAttered</a>, the first SHA-1 collision, February 2017.</li>
+      <li id="r6">NIST, <a href="https://csrc.nist.gov/pubs/sp/800/57/pt1/r5/final">SP 800-57 Part 1 Revision 5, Recommendation for Key Management</a>, on cryptoperiods.</li>
+      <li id="r7"><a href="https://keylength.goodkey.co/">Keylength</a>, recommendations on cryptographic key sizes and security lifetimes.</li>
+      <li id="r8">Georgiev, Iyengar, Jana, Anubhai, Boneh and Shmatikov, <a href="https://dl.acm.org/doi/10.1145/2382196.2382204">The Most Dangerous Code in the World: Validating SSL Certificates in Non-Browser Software</a>, ACM CCS 2012.</li>
+      <li id="r9">Microsoft, <a href="https://learn.microsoft.com/windows/win32/seccng/key-storage-and-retrieval">CNG Key Storage and Retrieval</a>, including key isolation.</li>
+      <li id="r10">Binarly, <a href="https://www.binarly.io/blog/pkfail-untrusted-platform-keys-undermine-uefi-secure-boot">PKfail: Untrusted Platform Keys Undermine Secure Boot on UEFI Ecosystem</a>, 2024. Disclosure: I am an advisor to Binarly.</li>
+      <li id="r11">UK National Cyber Security Centre, <a href="https://www.ncsc.gov.uk/guidance/roca-infineon-tpm-and-secure-element-rsa-vulnerability-guidance">ROCA: Infineon TPM and Secure Element RSA Vulnerability Guidance</a>.</li>
+      <li id="r12">NinjaLab, <a href="https://ninjalab.io/eucleak/">EUCLEAK</a>, and Yubico, <a href="https://www.yubico.com/support/security-advisories/ysa-2024-03/">Security Advisory YSA-2024-03</a>.</li>
+      <li id="r13">NIST, <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204 (ML-DSA)</a> and <a href="https://csrc.nist.gov/pubs/fips/205/final">FIPS 205 (SLH-DSA)</a>, and the <a href="https://falcon-sign.info/">Falcon specification</a>, for key and signature sizes.</li>
+      <li id="r14">Exchange with Dmitri Alperovitch, <a href="https://x.com/rmhrisk/status/2127186221264937028">x.com/rmhrisk/status/2127186221264937028</a>.</li>
+      <li id="r15">Heather Adkins, <a href="https://x.com/argvee/status/2127244838315925759">x.com/argvee/status/2127244838315925759</a>.</li>
+      <li id="r16">Anthropic, <a href="https://github.com/anthropics/formal-math/blob/main/lattices/papers/01-quasi-polynomial-quantum-algorithms.pdf">Galactic quasi-polynomial quantum algorithms for integral and module lattices</a>, the lead paper of four published with a Lean 4 formalization in <a href="https://github.com/anthropics/formal-math">anthropics/formal-math</a>, November 30, 2026.</li>
+      <li id="r17">CA/Browser Forum, <a href="https://cabforum.org/2026/01/24/ballot-sc097-sunset-all-remaining-use-of-sha-1-signatures-in-certificates-and-crls/">Ballot SC097: Sunset all remaining use of SHA-1 signatures in Certificates and CRLs</a>, effective September 15, 2026.</li>
+      <li id="r18">NIST, <a href="https://csrc.nist.gov/pubs/fips/203/final">FIPS 203 (ML-KEM)</a> and <a href="https://csrc.nist.gov/pubs/fips/204/final">FIPS 204 (ML-DSA)</a>, August 2024.</li>
+    </ol>
+  </div>
+
+  <div class="quiz" id="quiz">
+    <h3>Check your understanding</h3>
+    <p class="qintro">Ten questions drawn from the sections above. Options are shuffled each time.</p>
+    <div id="qbox"><button class="qbtn" id="qstart">Start the quiz</button></div>
+  </div>
+
+  <footer>
+    <strong>Related</strong><br>
+    <a href="https://rmhrisk.github.io/how-audits-work/">How Audits Work, from Management Assertions to Control Matrices</a><br>
+    <a href="https://unmitigatedrisk.com/">unmitigatedrisk.com</a>
+  </footer>
+</main>
+
+<script>
+const QUESTIONS = [
+  { q: "What do the SIKE and SHA-1 timelines show when placed side by side?",
+    a: "Confidence in a construction can collapse in weeks while removing a dependency takes decades",
+    w: ["Post-quantum algorithms are weaker than classical ones", "Hash functions fail faster than key exchange", "NIST standardization takes too long"],
+    e: "SIKE fell in 25 days. SHA-1 signatures stayed in the WebPKI for 21 years after the first break." },
+  { q: "Why does the new lattice attack not directly apply to ML-KEM and ML-DSA as deployed?",
+    a: "Its speedup grows with ring degree, and the standards fix the degree and raise module rank instead",
+    w: ["It only works against signature schemes", "It requires a classical computer larger than any that exists", "The standards are based on unstructured lattices"],
+    e: "The advantage is asymptotic in the degree, which both standards hold at 256." },
+  { q: "Which of these is the third rung of the ladder?",
+    a: "An attack someone can run against deployed systems",
+    w: ["A new result about how a problem's difficulty scales", "A construction that provides less margin than believed", "A recommendation to migrate"],
+    e: "SHA-1 reached the third rung in 2017 and SIKE in 2022." },
+  { q: "Why is confidence in AES alone insufficient to establish confidentiality?",
+    a: "In many communications systems, the AES key is established with public-key cryptography, which can be attacked instead",
+    w: ["AES keys are too short", "AES has a known practical break", "AES is only used for signatures"],
+    e: "An attacker who breaks key establishment recovers the key without touching AES." },
+  { q: "Heartbleed, ROCA, EUCLEAK and PKfail have what in common?",
+    a: "The algorithms were sound and the failure was in implementation, key generation or key handling",
+    w: ["Each broke the mathematics of RSA", "Each required a quantum computer", "Each was found by AI"],
+    e: "All four sit in the lower layers of the assumption stack." },
+  { q: "What does an X25519 plus ML-KEM hybrid fail to protect against?",
+    a: "A quantum adversary able to break both components",
+    w: ["A classical attack on ML-KEM", "A quantum computer capable of breaking X25519 alone", "An adversary recording traffic today"],
+    e: "That case is the argument for adding a second quantum-resistant assumption." },
+  { q: "What held certificate authorities on SHA-1 through 2014?",
+    a: "Deployed clients, HSMs and CA software that could not process SHA-2 certificates",
+    w: ["No replacement algorithm had been standardized", "SHA-2 was slower than SHA-1", "Browsers required SHA-1"],
+    e: "SHA-2 was published in 2002. The constraint was the installed base." },
+  { q: "In the SSL 3.0 story, what changed the decision?",
+    a: "Finding that the affected one percent was concentrated in one part of the world",
+    w: ["Finding that SSL 3.0 was still secure", "Finding that the affected share was closer to ten percent", "Finding that the servers could not disable SSL 3.0"],
+    e: "The cost of breaking one percent of connections depends on which one percent." },
+  { q: "What does key isolation guarantee when an application's memory is disclosed?",
+    a: "The private key is not in that memory, so the attacker must cross a second boundary to get it",
+    w: ["Nothing sensitive is exposed", "The application can no longer request signatures", "The key is rotated automatically"],
+    e: "The application holds a handle and receives results. The key lives in a separate context." },
+  { q: "Why are Kerberos ticket expirations rarely the cause of an outage?",
+    a: "The lifecycle runs continuously, so a broken one is noticed within hours",
+    w: ["Tickets never expire", "Kerberos uses stronger algorithms than TLS", "Tickets are renewed by hand each morning"],
+    e: "Short-lived tickets exercise the replacement path far more frequently than annual manual certificate renewal." },
+];
+
+
+function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+
+const qbox = document.getElementById("qbox");
+let idx = 0, score = 0, deck = [];
+
+function startQuiz() {
+  idx = 0; score = 0;
+  deck = QUESTIONS.map(item => ({
+    q: item.q, e: item.e,
+    opts: shuffle([{ t: item.a, ok: true }, ...item.w.map(t => ({ t, ok: false }))]),
+  }));
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const item = deck[idx];
+  qbox.innerHTML = "<div class='q-progress'>Question " + (idx + 1) + " of " + deck.length +
+    " &middot; Score " + score + "</div>" +
+    "<div class='q-question'>" + item.q + "</div>" +
+    item.opts.map((o, j) => "<button class='q-opt' data-j='" + j + "'>" + o.t + "</button>").join("") +
+    "<div class='q-explain' id='qexp' style='display:none'></div>" +
+    "<button class='qbtn' id='qnext' style='display:none'></button>";
+  qbox.querySelectorAll(".q-opt").forEach(btn => btn.addEventListener("click", () => answer(parseInt(btn.dataset.j))));
+}
+
+function answer(j) {
+  const item = deck[idx];
+  const buttons = qbox.querySelectorAll(".q-opt");
+  buttons.forEach((btn, k) => {
+    btn.disabled = true;
+    if (item.opts[k].ok) btn.classList.add("correct");
+    else if (k === j) btn.classList.add("wrong");
+  });
+  if (item.opts[j].ok) score++;
+  const exp = document.getElementById("qexp");
+  exp.textContent = item.e;
+  exp.style.display = "block";
+  qbox.querySelector(".q-progress").innerHTML = "Question " + (idx + 1) + " of " + deck.length + " &middot; Score " + score;
+  const next = document.getElementById("qnext");
+  next.textContent = idx + 1 < deck.length ? "Next question" : "See results";
+  next.style.display = "inline-block";
+  next.addEventListener("click", () => { idx++; idx < deck.length ? renderQuestion() : renderResults(); });
+}
+
+function renderResults() {
+  let verdict;
+  if (score >= 9) verdict = "Boring, in the best sense.";
+  else if (score >= 7) verdict = "Solid. You know which one percent to ask about.";
+  else if (score >= 4) verdict = "The outline is there. Read Part II again.";
+  else verdict = "Start again from the two timelines.";
+  qbox.innerHTML = "<div class='q-progress'>Results</div>" +
+    "<div class='q-score'>" + score + " of " + deck.length + "</div>" +
+    "<div class='q-verdict'>" + verdict + "</div>" +
+    "<button class='qbtn' id='qagain'>Try again</button>";
+  document.getElementById("qagain").addEventListener("click", startQuiz);
+}
+
+document.getElementById("qstart").addEventListener("click", startQuiz);
+</script>
+</body>
+</html>
